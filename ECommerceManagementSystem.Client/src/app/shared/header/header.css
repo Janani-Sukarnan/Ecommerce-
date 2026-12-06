@@ -1,0 +1,28 @@
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 40px;
+  background: #1e293b;
+  color: white;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand h2 {
+  margin: 0;
+}
+
+.logo {
+  background: #f59e0b;
+  color: #1e293b;
+  font-weight: bold;
+  font-size: 24px;
+  padding: 8px 14px;
+  border-radius: 8px;
+}

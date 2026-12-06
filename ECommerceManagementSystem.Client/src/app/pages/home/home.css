@@ -1,0 +1,47 @@
+
+.hero {
+  text-align: center;
+  padding: 85px 20px;
+  background: #eff6ff;
+}
+
+.hero h1 {
+  font-size: 38px;
+  color: #1e293b;
+}
+
+.hero p {
+  color: #64748b;
+  font-size: 18px;
+}
+
+.hero button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 13px 28px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.features {
+  padding: 40px;
+  text-align: center;
+}
+
+.feature-list {
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  margin-top: 25px;
+}
+
+.feature-list article {
+  flex: 1;
+  max-width: 280px;
+  padding: 25px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
