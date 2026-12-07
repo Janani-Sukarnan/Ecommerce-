@@ -50,3 +50,25 @@
     </article>
   </div>
 </section>
+
+<section class="categories">
+  <h2>Shop by Category</h2>
+
+  @if (categoriesLoading) {
+    <p>Loading categories...</p>
+  } @else if (categoryError) {
+    <p>{{ categoryError }}</p>
+  } @else if (categories.length > 0) {
+    <div class="category-list">
+      @for (category of categories; track category.categoryId) {
+        <article class="category-card">
+          <h3>{{ category.categoryName }}</h3>
+          <p>{{ category.description || 'Explore this category.' }}</p>
+        </article>
+      }
+    </div>
+  } @else {
+    <p>No categories available right now.</p>
+  }
+</section>
+

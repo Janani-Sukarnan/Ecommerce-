@@ -1,6 +1,8 @@
 
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CategoryService } from '../../services/category';
+import { Category } from '../../models/category';
 
 @Component({
   selector: 'app-home',
@@ -10,24 +12,38 @@ import { FormsModule } from '@angular/forms';
 })
 export class Home implements OnInit, OnDestroy {
 
-  // Data used by the HTML template
+  private categoryService = inject(CategoryService);
+
   storeName = 'E-Commerce Store';
   productCount = 25;
   hasProducts = true;
   message = 'Welcome! Explore our products.';
   customerName = '';
 
-  // Lifecycle hook: runs when component initializes
+  categories: Category[] = [];
+  categoriesLoading = true;
+  categoryError = '';
+
   ngOnInit(): void {
     console.log('Home component initialized');
+
+    this.categoryService.getCategories().subscribe({
+      next: (data) => {
+        this.categories = data;
+        this.categoriesLoading = false;
+      },
+      error: (error) => {
+        console.error('Error loading categories:', error);
+        this.categoryError = 'Unable to load categories. Please try again later.';
+        this.categoriesLoading = false;
+      }
+    });
   }
 
-  // Lifecycle hook: runs before component is destroyed
   ngOnDestroy(): void {
     console.log('Home component destroyed');
   }
 
-  // Method called when the button is clicked
   exploreProducts(): void {
     this.message = `You are exploring ${this.productCount} products!`;
   }
