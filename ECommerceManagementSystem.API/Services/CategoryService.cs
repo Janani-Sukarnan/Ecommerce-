@@ -24,11 +24,24 @@ public class CategoryService : ICategoryService
         return await _categoryRepository.GetByIdAsync(id);
     }
 
+
     public async Task<Category> CreateCategoryAsync(Category category)
     {
+        var categories = await _categoryRepository.GetAllAsync();
+
+        bool duplicateExists = categories.Any(c =>
+            string.Equals(
+                c.CategoryName.Trim(),
+                category.CategoryName.Trim(),
+                StringComparison.OrdinalIgnoreCase));
+
+        if (duplicateExists)
+            throw new InvalidOperationException("A category with this name already exists.");
+
         await _categoryRepository.AddAsync(category);
         return category;
     }
+
 
     public async Task<Category?> UpdateCategoryAsync(int id, Category category)
     {

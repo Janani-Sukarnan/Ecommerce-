@@ -17,7 +17,7 @@ public class CategoryController : ControllerBase
         _categoryService = categoryService;
     }
 
-
+    // GET: api/category
     [HttpGet]
     public async Task<ActionResult<IEnumerable<CategoryResponse>>> GetAllCategories()
     {
@@ -35,6 +35,7 @@ public class CategoryController : ControllerBase
         return Ok(response);
     }
 
+    // GET: api/category/{id}
     [HttpGet("{id:int}")]
     public async Task<ActionResult<CategoryResponse>> GetCategoryById(int id)
     {
@@ -55,34 +56,43 @@ public class CategoryController : ControllerBase
         return Ok(response);
     }
 
+    // POST: api/category
     [HttpPost]
     public async Task<ActionResult<CategoryResponse>> CreateCategory(
         CreateCategoryRequest request)
     {
-        var category = new Category
+        try
         {
-            CategoryName = request.CategoryName,
-            Description = request.Description
-        };
+            var category = new Category
+            {
+                CategoryName = request.CategoryName,
+                Description = request.Description
+            };
 
-        var createdCategory =
-            await _categoryService.CreateCategoryAsync(category);
+            var createdCategory =
+                await _categoryService.CreateCategoryAsync(category);
 
-        var response = new CategoryResponse
+            var response = new CategoryResponse
+            {
+                CategoryId = createdCategory.CategoryId,
+                CategoryName = createdCategory.CategoryName,
+                Description = createdCategory.Description,
+                IsActive = createdCategory.IsActive,
+                CreatedAt = createdCategory.CreatedAt
+            };
+
+            return CreatedAtAction(
+                nameof(GetCategoryById),
+                new { id = createdCategory.CategoryId },
+                response);
+        }
+        catch (InvalidOperationException ex)
         {
-            CategoryId = createdCategory.CategoryId,
-            CategoryName = createdCategory.CategoryName,
-            Description = createdCategory.Description,
-            IsActive = createdCategory.IsActive,
-            CreatedAt = createdCategory.CreatedAt
-        };
-
-        return CreatedAtAction(
-            nameof(GetCategoryById),
-            new { id = createdCategory.CategoryId },
-            response);
+            return Conflict(new { message = ex.Message });
+        }
     }
 
+    // PUT: api/category/{id}
     [HttpPut("{id:int}")]
     public async Task<ActionResult<CategoryResponse>> UpdateCategory(
         int id, UpdateCategoryRequest request)
@@ -112,6 +122,7 @@ public class CategoryController : ControllerBase
         return Ok(response);
     }
 
+    // DELETE: api/category/{id}
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteCategory(int id)
     {
@@ -122,5 +133,4 @@ public class CategoryController : ControllerBase
 
         return NoContent();
     }
-
 }
