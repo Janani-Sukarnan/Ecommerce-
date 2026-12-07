@@ -1,10 +1,35 @@
 
 <section class="hero">
-  <h1>Welcome to E-Commerce Store</h1>
-  <p>Discover quality products at great prices.</p>
-  <button>Explore Products</button>
-</section>
+  <!-- Interpolation -->
+  <h1>Welcome to {{ storeName }}</h1>
 
+  <p>Discover quality products at great prices.</p>
+
+  <!-- Property binding and event binding -->
+  <button
+    [disabled]="!hasProducts"
+    (click)="exploreProducts()">
+    Explore Products
+  </button>
+
+  <!-- Interpolation -->
+  <p>{{ message }}</p>
+  <p>Available products: {{ productCount }}</p>
+</section>
+<section class="customer-greeting">
+  <h2>Personalize Your Shopping Experience</h2>
+
+  <label for="customerName">Enter your name:</label>
+
+  <input
+    id="customerName"
+    type="text"
+    [(ngModel)]="customerName"
+    placeholder="Enter your name"
+  />
+
+  <p>Welcome, {{ customerName || 'Customer' }}!</p>
+</section>
 <section class="features">
   <h2>Why Shop With Us?</h2>
 

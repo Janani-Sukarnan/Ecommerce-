@@ -1,5 +1,9 @@
 
-<app-header></app-header>
+<app-header
+  [customerName]="customerName"
+  (customerChanged)="onCustomerChanged($event)">
+</app-header>
+
 <app-navbar></app-navbar>
 
 <main class="main-content">

@@ -6,6 +6,10 @@
   </div>
 
   <div class="header-actions">
-    <span>Welcome, Customer!</span>
+    <span>Welcome, {{ customerName }}!</span>
+
+    <button (click)="switchToGuest()">
+      Switch to Guest
+    </button>
   </div>
 </header>
