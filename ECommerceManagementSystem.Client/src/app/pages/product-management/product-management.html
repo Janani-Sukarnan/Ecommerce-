@@ -1,0 +1,195 @@
+
+<div class="product-container">
+
+  <!-- Reusable Page Header -->
+  <app-page-header
+    title="Product Management"
+    subtitle="Manage your store products.">
+  </app-page-header>
+
+  @if (successMessage) {
+    <div class="success">{{ successMessage }}</div>
+  }
+
+  @if (errorMessage) {
+    <div class="error">{{ errorMessage }}</div>
+  }
+
+  <!-- Add / Edit Product Form -->
+  <section class="card">
+    <h3>{{ editingId === null ? 'Add Product' : 'Edit Product' }}</h3>
+
+    <form (ngSubmit)="saveProduct()">
+
+      <label>Product Name *</label>
+      <input
+        name="productName"
+        [(ngModel)]="productName"
+        required
+        maxlength="200"
+        placeholder="Product name">
+
+      <label>Description</label>
+      <textarea
+        name="description"
+        [(ngModel)]="description"
+        maxlength="1000"
+        placeholder="Product description">
+      </textarea>
+
+      <label>SKU *</label>
+      <input
+        name="sku"
+        [(ngModel)]="sku"
+        required
+        maxlength="50"
+        placeholder="Unique product SKU">
+
+      <label>Price *</label>
+      <input
+        type="number"
+        name="price"
+        [(ngModel)]="price"
+        required
+        min="0.01"
+        step="0.01">
+
+      <label>Stock Quantity *</label>
+      <input
+        type="number"
+        name="stockQuantity"
+        [(ngModel)]="stockQuantity"
+        required
+        min="0">
+
+      <label>Category *</label>
+      <select name="categoryId" [(ngModel)]="categoryId" required>
+        <option [ngValue]="null">Select category</option>
+
+        @for (category of categories; track category.categoryId) {
+          <option [ngValue]="category.categoryId">
+            {{ category.categoryName }}
+          </option>
+        }
+      </select>
+
+      @if (editingId !== null) {
+        <label class="active-option">
+          <input
+            type="checkbox"
+            name="isActive"
+            [(ngModel)]="isActive">
+          Active
+        </label>
+      }
+
+      <div class="actions">
+        <button type="submit">
+          {{ editingId === null ? 'Add Product' : 'Update Product' }}
+        </button>
+
+        @if (editingId !== null) {
+          <button
+            type="button"
+            class="cancel"
+            (click)="resetForm()">
+            Cancel
+          </button>
+        }
+      </div>
+
+    </form>
+  </section>
+
+  <!-- Product Details -->
+  @if (selectedProduct) {
+    <section class="card details">
+      <h3>Product Details</h3>
+
+      <p><strong>Name:</strong> {{ selectedProduct.productName | uppercaseFirst }}</p>
+      <p><strong>SKU:</strong> {{ selectedProduct.sku }}</p>
+      <p><strong>Description:</strong> {{ selectedProduct.description || '-' }}</p>
+      <p><strong>Price:</strong> ₹{{ selectedProduct.price }}</p>
+      <p><strong>Stock:</strong> {{ selectedProduct.stockQuantity }}</p>
+      <p><strong>Category:</strong> {{ selectedProduct.categoryName }}</p>
+      <p><strong>Status:</strong> {{ selectedProduct.isActive ? 'Active' : 'Inactive' }}</p>
+
+      <button
+        type="button"
+        class="cancel"
+        (click)="selectedProduct = null">
+        Close Details
+      </button>
+    </section>
+  }
+
+  <!-- Product List -->
+  <section class="card">
+    <h3>Product List</h3>
+
+    @if (loading) {
+      <p>Loading products...</p>
+    } @else if (products.length === 0) {
+      <p>No products found.</p>
+    } @else {
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Product</th>
+              <th>SKU</th>
+              <th>Price</th>
+              <th>Stock</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (product of products; track product.productId) {
+              <tr>
+                <td>{{ product.productId }}</td>
+
+                <!-- Custom Pipe and Directive -->
+                <td appHighlight>
+                  {{ product.productName | uppercaseFirst }}
+                </td>
+
+                <td>{{ product.sku }}</td>
+                <td>₹{{ product.price }}</td>
+                <td>{{ product.stockQuantity }}</td>
+                <td>{{ product.categoryName }}</td>
+                <td>{{ product.isActive ? 'Active' : 'Inactive' }}</td>
+
+                <td class="row-actions">
+                  <button
+                    type="button"
+                    (click)="viewProduct(product)">
+                    View
+                  </button>
+
+                  <button
+                    type="button"
+                    (click)="editProduct(product)">
+                    Edit
+                  </button>
+
+                  <button
+                    type="button"
+                    class="delete"
+                    (click)="deleteProduct(product.productId)">
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+</div>
