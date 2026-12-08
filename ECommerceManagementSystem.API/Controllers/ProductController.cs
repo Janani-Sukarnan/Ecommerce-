@@ -3,7 +3,7 @@ using ECommerceManagementSystem.API.DTOs.Product;
 using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Services.Interface;
 using Microsoft.AspNetCore.Mvc;
-
+using Microsoft.AspNetCore.Authorization;
 namespace ECommerceManagementSystem.API.Controllers;
 
 [Route("api/[controller]")]
@@ -35,7 +35,7 @@ public class ProductController : ControllerBase
 
         return Ok(MapToResponse(product));
     }
-
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> CreateProduct(CreateProductRequest request)
     {
@@ -66,8 +66,9 @@ public class ProductController : ControllerBase
         {
             return Conflict(new { message = ex.Message });
         }
+    
     }
-
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateProduct(int id, UpdateProductRequest request)
     {
@@ -101,6 +102,7 @@ public class ProductController : ControllerBase
         }
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteProduct(int id)
     {

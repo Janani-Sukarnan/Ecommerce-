@@ -7,10 +7,45 @@ using ECommerceManagementSystem.API.Services;
 using ECommerceManagementSystem.API.Services.Interface;
 using ECommerceManagementSystem.API.Services.Interfaces;
 using ECommerceManagementSystem.API.Services.Implementations;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
+using System.Security.Claims;
+using ECommerceManagementSystem.API.Entities;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllers();
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("JWT Key is missing.");
+
+var jwtIssuer = builder.Configuration["Jwt:Issuer"]
+    ?? throw new InvalidOperationException("JWT Issuer is missing.");
+
+var jwtAudience = builder.Configuration["Jwt:Audience"]
+    ?? throw new InvalidOperationException("JWT Audience is missing.");
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+
+            ValidIssuer = jwtIssuer,
+            ValidAudience = jwtAudience,
+
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Convert.FromBase64String(jwtKey)),
+
+            RoleClaimType = ClaimTypes.Role,
+            ClockSkew = TimeSpan.Zero
+        };
+    });
 builder.Services.AddOpenApi();
 
 // Configure CORS for Angular frontend.
@@ -35,7 +70,46 @@ builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IPasswordService, PasswordService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ITokenService, TokenService>();
 var app = builder.Build();
+// Seed Admin account for development/testing.
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider
+        .GetRequiredService<ApplicationDbContext>();
+
+    var passwordService = scope.ServiceProvider
+        .GetRequiredService<IPasswordService>();
+
+    var adminEmail = builder.Configuration["Admin:Email"];
+    var adminPassword = builder.Configuration["Admin:Password"];
+
+    if (string.IsNullOrWhiteSpace(adminEmail) ||
+        string.IsNullOrWhiteSpace(adminPassword))
+    {
+        throw new InvalidOperationException(
+            "Admin credentials are missing from User Secrets.");
+    }
+
+    var normalizedEmail = adminEmail.Trim().ToLowerInvariant();
+
+    var adminExists = await context.Users
+        .AnyAsync(u => u.Email == normalizedEmail);
+
+    if (!adminExists)
+    {
+        context.Users.Add(new User
+        {
+            Name = "System Admin",
+            Email = normalizedEmail,
+            PasswordHash = passwordService.HashPassword(adminPassword),
+            Role = "Admin",
+            IsActive = true
+        });
+
+        await context.SaveChangesAsync();
+    }
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -47,8 +121,8 @@ app.UseHttpsRedirection();
 
 app.UseCors("AngularClient");
 
+app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();
