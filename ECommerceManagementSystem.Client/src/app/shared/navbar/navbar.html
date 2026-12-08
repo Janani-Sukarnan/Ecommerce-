@@ -1,8 +1,23 @@
 
 <nav class="navbar">
-  <a routerLink="/">Home</a>
-  <a routerLink="/products">Products</a>
-  <a routerLink="/categories">Categories</a>
-  <a href="#">My Orders</a>
-  <a href="#">Cart 🛒</a>
+
+  @if (!isLoggedIn) {
+    <a routerLink="/login">Login</a>
+    <a routerLink="/register">Register</a>
+  }
+
+  @if (isLoggedIn && userRole === 'Admin') {
+    <a routerLink="/">Home</a>
+    <a routerLink="/products">Products</a>
+    <a routerLink="/categories">Categories</a>
+    <button type="button" (click)="logout()">Logout</button>
+  }
+
+  @if (isLoggedIn && userRole === 'Customer') {
+    <a routerLink="/">Home</a>
+    <a href="#">My Orders</a>
+    <a href="#">Cart 🛒</a>
+    <button type="button" (click)="logout()">Logout</button>
+  }
+
 </nav>
