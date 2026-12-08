@@ -1,4 +1,5 @@
 
+
 using System.ComponentModel.DataAnnotations;
 
 namespace ECommerceManagementSystem.API.DTOs.Product;

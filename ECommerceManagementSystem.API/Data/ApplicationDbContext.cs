@@ -1,7 +1,7 @@
 
 using ECommerceManagementSystem.API.Entities;
 using Microsoft.EntityFrameworkCore;
-
+using ECommerceManagementSystem.API.Configurations;
 namespace ECommerceManagementSystem.API.Data;
 
 public class ApplicationDbContext : DbContext
@@ -23,7 +23,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<OrderStatusHistory> OrderStatusHistories
         => Set<OrderStatusHistory>();
-
+    public DbSet<User> Users { get; set; }
     // Apply all Fluent API configurations automatically.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -31,5 +31,6 @@ public class ApplicationDbContext : DbContext
 
         modelBuilder.ApplyConfigurationsFromAssembly(
             typeof(ApplicationDbContext).Assembly);
+        modelBuilder.ApplyConfiguration(new UserConfiguration());
     }
 }
