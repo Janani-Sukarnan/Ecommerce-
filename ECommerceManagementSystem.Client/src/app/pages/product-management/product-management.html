@@ -1,10 +1,10 @@
 
 <div class="product-container">
 
-  <!-- Reusable Page Header -->
+  <!-- Page Header -->
   <app-page-header
     title="Product Management"
-    subtitle="Manage your store products.">
+    subtitle="Browse and manage your store products.">
   </app-page-header>
 
   @if (successMessage) {
@@ -15,93 +15,95 @@
     <div class="error">{{ errorMessage }}</div>
   }
 
-  <!-- Add / Edit Product Form -->
-  <section class="card">
-    <h3>{{ editingId === null ? 'Add Product' : 'Edit Product' }}</h3>
+  <!-- Admin-only: Add / Edit Product Form -->
+  @if (isAdmin) {
+    <section class="card">
+      <h3>{{ editingId === null ? 'Add Product' : 'Edit Product' }}</h3>
 
-    <form (ngSubmit)="saveProduct()">
+      <form (ngSubmit)="saveProduct()">
 
-      <label>Product Name *</label>
-      <input
-        name="productName"
-        [(ngModel)]="productName"
-        required
-        maxlength="200"
-        placeholder="Product name">
+        <label>Product Name *</label>
+        <input
+          name="productName"
+          [(ngModel)]="productName"
+          required
+          maxlength="200"
+          placeholder="Product name">
 
-      <label>Description</label>
-      <textarea
-        name="description"
-        [(ngModel)]="description"
-        maxlength="1000"
-        placeholder="Product description">
-      </textarea>
+        <label>Description</label>
+        <textarea
+          name="description"
+          [(ngModel)]="description"
+          maxlength="1000"
+          placeholder="Product description">
+        </textarea>
 
-      <label>SKU *</label>
-      <input
-        name="sku"
-        [(ngModel)]="sku"
-        required
-        maxlength="50"
-        placeholder="Unique product SKU">
+        <label>SKU *</label>
+        <input
+          name="sku"
+          [(ngModel)]="sku"
+          required
+          maxlength="50"
+          placeholder="Unique product SKU">
 
-      <label>Price *</label>
-      <input
-        type="number"
-        name="price"
-        [(ngModel)]="price"
-        required
-        min="0.01"
-        step="0.01">
+        <label>Price *</label>
+        <input
+          type="number"
+          name="price"
+          [(ngModel)]="price"
+          required
+          min="0.01"
+          step="0.01">
 
-      <label>Stock Quantity *</label>
-      <input
-        type="number"
-        name="stockQuantity"
-        [(ngModel)]="stockQuantity"
-        required
-        min="0">
+        <label>Stock Quantity *</label>
+        <input
+          type="number"
+          name="stockQuantity"
+          [(ngModel)]="stockQuantity"
+          required
+          min="0">
 
-      <label>Category *</label>
-      <select name="categoryId" [(ngModel)]="categoryId" required>
-        <option [ngValue]="null">Select category</option>
+        <label>Category *</label>
+        <select name="categoryId" [(ngModel)]="categoryId" required>
+          <option [ngValue]="null">Select category</option>
 
-        @for (category of categories; track category.categoryId) {
-          <option [ngValue]="category.categoryId">
-            {{ category.categoryName }}
-          </option>
-        }
-      </select>
-
-      @if (editingId !== null) {
-        <label class="active-option">
-          <input
-            type="checkbox"
-            name="isActive"
-            [(ngModel)]="isActive">
-          Active
-        </label>
-      }
-
-      <div class="actions">
-        <button type="submit">
-          {{ editingId === null ? 'Add Product' : 'Update Product' }}
-        </button>
+          @for (category of categories; track category.categoryId) {
+            <option [ngValue]="category.categoryId">
+              {{ category.categoryName }}
+            </option>
+          }
+        </select>
 
         @if (editingId !== null) {
-          <button
-            type="button"
-            class="cancel"
-            (click)="resetForm()">
-            Cancel
-          </button>
+          <label class="active-option">
+            <input
+              type="checkbox"
+              name="isActive"
+              [(ngModel)]="isActive">
+            Active
+          </label>
         }
-      </div>
 
-    </form>
-  </section>
+        <div class="actions">
+          <button type="submit">
+            {{ editingId === null ? 'Add Product' : 'Update Product' }}
+          </button>
 
-  <!-- Product Details -->
+          @if (editingId !== null) {
+            <button
+              type="button"
+              class="cancel"
+              (click)="resetForm()">
+              Cancel
+            </button>
+          }
+        </div>
+
+      </form>
+    </section>
+  }
+
+  <!-- Product Details: Admin and Customer -->
   @if (selectedProduct) {
     <section class="card details">
       <h3>Product Details</h3>
@@ -123,7 +125,7 @@
     </section>
   }
 
-  <!-- Product Search and Filters -->
+  <!-- Product Search and Filters: Admin and Customer -->
   <section class="card">
     <h3>Search Products</h3>
 
@@ -217,7 +219,7 @@
     </div>
   </section>
 
-  <!-- Product List -->
+  <!-- Product List: Admin and Customer -->
   <section class="card">
     <h3>Product List</h3>
 
@@ -260,24 +262,30 @@
                 <td>{{ product.isActive ? 'Active' : 'Inactive' }}</td>
 
                 <td class="row-actions">
+
+                  <!-- Both Admin and Customer can view -->
                   <button
                     type="button"
                     (click)="viewProduct(product)">
                     View
                   </button>
 
-                  <button
-                    type="button"
-                    (click)="editProduct(product)">
-                    Edit
-                  </button>
+                  <!-- Only Admin can edit or delete -->
+                  @if (isAdmin) {
+                    <button
+                      type="button"
+                      (click)="editProduct(product)">
+                      Edit
+                    </button>
 
-                  <button
-                    type="button"
-                    class="delete"
-                    (click)="deleteProduct(product.productId)">
-                    Delete
-                  </button>
+                    <button
+                      type="button"
+                      class="delete"
+                      (click)="deleteProduct(product.productId)">
+                      Delete
+                    </button>
+                  }
+
                 </td>
               </tr>
             }
@@ -289,18 +297,19 @@
     <!-- Pagination -->
     @if (totalPages > 0) {
       <div class="pagination">
+
         <label for="pageSize">Products per page:</label>
 
-<select
-  id="pageSize"
-  name="pageSize"
-  [(ngModel)]="pageSize"
-  (ngModelChange)="changePageSize()">
+        <select
+          id="pageSize"
+          name="pageSize"
+          [(ngModel)]="pageSize"
+          (ngModelChange)="changePageSize()">
+          <option [ngValue]="2">2</option>
+          <option [ngValue]="5">5</option>
+          <option [ngValue]="10">10</option>
+        </select>
 
-  <option [ngValue]="2">2</option>
-  <option [ngValue]="5">5</option>
-  <option [ngValue]="10">10</option>
-</select>
         <button
           type="button"
           class="cancel"

@@ -27,7 +27,7 @@ export const routes: Routes = [
     path: 'products',
     component: ProductManagement,
     canActivate: [authGuard, roleGuard],
-    data: { roles: ['Admin'] }
+    data: { roles: ['Admin', 'Customer'] }
   },
   { path: 'register', component: Register },
   { path: 'login', component: Login },

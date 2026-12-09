@@ -14,10 +14,11 @@
   }
 
   @if (isLoggedIn && userRole === 'Customer') {
-    <a routerLink="/">Home</a>
-    <a href="#">My Orders</a>
-    <a href="#">Cart 🛒</a>
-    <button type="button" (click)="logout()">Logout</button>
-  }
+  <a routerLink="/">Home</a>
+  <a routerLink="/products">Products</a>
+  <a href="#">My Orders</a>
+  <a href="#">Cart 🛒</a>
+  <button type="button" (click)="logout()">Logout</button>
+}
 
 </nav>

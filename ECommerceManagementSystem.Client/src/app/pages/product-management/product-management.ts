@@ -19,7 +19,7 @@ import {
 } from '../../models/product';
 
 import { Category } from '../../models/category';
-
+import { TokenService } from '../../services/token';
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { UppercaseFirstPipe } from '../../shared/pipes/uppercase-first-pipe';
 import { HighlightDirective } from '../../shared/directives/highlight.directive';
@@ -41,7 +41,9 @@ export class ProductManagement implements OnInit {
   private productService = inject(ProductService);
   private categoryService = inject(CategoryService);
   private cdr = inject(ChangeDetectorRef);
+  private tokenService = inject(TokenService);
 
+  isAdmin = this.tokenService.getRole() === 'Admin';
   products: Product[] = [];
   categories: Category[] = [];
   selectedProduct: Product | null = null;
