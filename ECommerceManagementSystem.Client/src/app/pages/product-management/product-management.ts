@@ -282,4 +282,8 @@ changePage(page: number): void {
   this.pageNumber = page;
   this.loadProducts();
 }
+changePageSize(): void {
+  this.pageNumber = 1;
+  this.loadProducts();
+}
 }
