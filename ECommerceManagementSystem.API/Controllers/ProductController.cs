@@ -4,6 +4,7 @@ using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Services.Interface;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using ECommerceManagementSystem.API.DTOs.Product;
 namespace ECommerceManagementSystem.API.Controllers;
 
 [Route("api/[controller]")]
@@ -129,5 +130,28 @@ public class ProductController : ControllerBase
             IsActive = product.IsActive,
             CreatedAt = product.CreatedAt
         };
+    }
+    [HttpGet("search")]
+    public async Task<ActionResult<PagedProductResponse>> SearchProducts(
+    [FromQuery] ProductSearchRequest request)
+    {
+        try
+        {
+            var result = await _productService.SearchProductsAsync(request);
+
+            var response = new PagedProductResponse
+            {
+                Items = result.Products.Select(MapToResponse),
+                PageNumber = request.PageNumber,
+                PageSize = request.PageSize,
+                TotalCount = result.TotalCount
+            };
+
+            return Ok(response);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 }

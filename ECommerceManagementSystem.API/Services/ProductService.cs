@@ -2,7 +2,7 @@
 using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Repositories.Interface;
 using ECommerceManagementSystem.API.Services.Interface;
-
+using ECommerceManagementSystem.API.DTOs.Product;
 namespace ECommerceManagementSystem.API.Services;
 
 public class ProductService : IProductService
@@ -97,5 +97,57 @@ public class ProductService : IProductService
 
         if (product.StockQuantity < 0)
             throw new ArgumentException("Stock quantity cannot be negative.");
+    }
+    public async Task<(IReadOnlyList<Product> Products, int TotalCount)>
+    SearchProductsAsync(ProductSearchRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (request.MinPrice.HasValue &&
+            request.MaxPrice.HasValue &&
+            request.MinPrice.Value > request.MaxPrice.Value)
+        {
+            throw new ArgumentException(
+                "Minimum price cannot be greater than maximum price.");
+        }
+
+        var sortBy = request.SortBy.Trim().ToLowerInvariant();
+
+        if (sortBy is not ("name" or "price"))
+        {
+            throw new ArgumentException(
+                "SortBy must be either 'name' or 'price'.");
+        }
+
+        var sortDirection =
+            request.SortDirection.Trim().ToLowerInvariant();
+
+        if (sortDirection is not ("asc" or "desc"))
+        {
+            throw new ArgumentException(
+                "SortDirection must be either 'asc' or 'desc'.");
+        }
+
+        if (request.PageNumber < 1)
+        {
+            throw new ArgumentException(
+                "Page number must be at least 1.");
+        }
+
+        if (request.PageSize < 1 || request.PageSize > 100)
+        {
+            throw new ArgumentException(
+                "Page size must be between 1 and 100.");
+        }
+
+        return await _productRepository.SearchAsync(
+            request.SearchTerm,
+            request.CategoryId,
+            request.MinPrice,
+            request.MaxPrice,
+            sortBy,
+            sortDirection == "asc",
+            request.PageNumber,
+            request.PageSize);
     }
 }

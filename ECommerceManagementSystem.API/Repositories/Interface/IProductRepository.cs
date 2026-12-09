@@ -11,4 +11,14 @@ public interface IProductRepository
     Task UpdateAsync(Product product);
     Task DeleteAsync(Product product);
     Task<bool> SkuExistsAsync(string sku, int? excludeProductId = null);
+
+    Task<(IReadOnlyList<Product> Products, int TotalCount)> SearchAsync(
+        string? searchTerm,
+        int? categoryId,
+        decimal? minPrice,
+        decimal? maxPrice,
+        string sortBy,
+        bool sortAscending,
+        int pageNumber,
+        int pageSize);
 }

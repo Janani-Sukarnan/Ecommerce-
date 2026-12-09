@@ -48,10 +48,88 @@ public class ProductRepository : IProductRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task<bool> SkuExistsAsync(string sku, int? excludeProductId = null)
+    public async Task<bool> SkuExistsAsync(
+        string sku,
+        int? excludeProductId = null)
     {
         return await _context.Products.AnyAsync(p =>
             p.SKU == sku &&
-            (!excludeProductId.HasValue || p.ProductId != excludeProductId.Value));
+            (!excludeProductId.HasValue ||
+             p.ProductId != excludeProductId.Value));
+    }
+
+    public async Task<(IReadOnlyList<Product> Products, int TotalCount)>
+        SearchAsync(
+            string? searchTerm,
+            int? categoryId,
+            decimal? minPrice,
+            decimal? maxPrice,
+            string sortBy,
+            bool sortAscending,
+            int pageNumber,
+            int pageSize)
+    {
+        IQueryable<Product> query = _context.Products
+            .AsNoTracking()
+            .Include(p => p.Category);
+
+        // Keyword search across product name, description and SKU.
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var keyword = searchTerm.Trim();
+
+            query = query.Where(p =>
+                p.ProductName.Contains(keyword) ||
+                (p.Description != null &&
+                 p.Description.Contains(keyword)) ||
+                p.SKU.Contains(keyword));
+        }
+
+        // Category filter.
+        if (categoryId.HasValue)
+        {
+            query = query.Where(p =>
+                p.CategoryId == categoryId.Value);
+        }
+
+        // Minimum price filter.
+        if (minPrice.HasValue)
+        {
+            query = query.Where(p =>
+                p.Price >= minPrice.Value);
+        }
+
+        // Maximum price filter.
+        if (maxPrice.HasValue)
+        {
+            query = query.Where(p =>
+                p.Price <= maxPrice.Value);
+        }
+
+        // Count matching records before pagination.
+        var totalCount = await query.CountAsync();
+
+        // Allow only supported sorting fields.
+        query = sortBy.ToLowerInvariant() switch
+        {
+            "price" => sortAscending
+                ? query.OrderBy(p => p.Price)
+                       .ThenBy(p => p.ProductId)
+                : query.OrderByDescending(p => p.Price)
+                       .ThenBy(p => p.ProductId),
+
+            _ => sortAscending
+                ? query.OrderBy(p => p.ProductName)
+                       .ThenBy(p => p.ProductId)
+                : query.OrderByDescending(p => p.ProductName)
+                       .ThenBy(p => p.ProductId)
+        };
+
+        var products = await query
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return (products, totalCount);
     }
 }

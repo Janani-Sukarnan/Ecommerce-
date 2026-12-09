@@ -1,4 +1,4 @@
-
+using ECommerceManagementSystem.API.DTOs.Product;
 using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Repositories.Interface;
 using ECommerceManagementSystem.API.Services;
@@ -115,5 +115,150 @@ public class ProductServiceTests
         _productRepository.Verify(
             r => r.AddAsync(It.IsAny<Product>()), Times.Never);
     }
+	[Fact]
+public async Task SearchProductsAsync_ValidRequest_ReturnsProductsAndCount()
+{
+    var products = new List<Product>
+    {
+        new()
+        {
+            ProductId = 1,
+            ProductName = "Laptop",
+            SKU = "LAP-001",
+            Price = 50000,
+            CategoryId = 1
+        },
+        new()
+        {
+            ProductId = 2,
+            ProductName = "Mouse",
+            SKU = "MOU-001",
+            Price = 500,
+            CategoryId = 1
+        }
+    };
+
+    _productRepository
+        .Setup(r => r.SearchAsync(
+            "Laptop",
+            1,
+            100,
+            60000,
+            "price",
+            false,
+            1,
+            5))
+        .ReturnsAsync(((IReadOnlyList<Product>)products, 2));
+
+    var request = new ProductSearchRequest
+    {
+        SearchTerm = "Laptop",
+        CategoryId = 1,
+        MinPrice = 100,
+        MaxPrice = 60000,
+        SortBy = "price",
+        SortDirection = "desc",
+        PageNumber = 1,
+        PageSize = 5
+    };
+
+    var result = await _service.SearchProductsAsync(request);
+
+    Assert.Equal(2, result.TotalCount);
+    Assert.Equal(2, result.Products.Count);
+    Assert.Equal("Laptop", result.Products[0].ProductName);
+
+    _productRepository.Verify(
+        r => r.SearchAsync(
+            "Laptop", 1, 100, 60000, "price", false, 1, 5),
+        Times.Once);
+}
+
+[Fact]
+public async Task SearchProductsAsync_MinPriceGreaterThanMaxPrice_ThrowsArgumentException()
+{
+    var request = new ProductSearchRequest
+    {
+        MinPrice = 1000,
+        MaxPrice = 100
+    };
+
+    await Assert.ThrowsAsync<ArgumentException>(
+        () => _service.SearchProductsAsync(request));
+
+    _productRepository.Verify(
+        r => r.SearchAsync(
+            It.IsAny<string?>(),
+            It.IsAny<int?>(),
+            It.IsAny<decimal?>(),
+            It.IsAny<decimal?>(),
+            It.IsAny<string>(),
+            It.IsAny<bool>(),
+            It.IsAny<int>(),
+            It.IsAny<int>()),
+        Times.Never);
+}
+
+[Theory]
+[InlineData("rating")]
+[InlineData("date")]
+[InlineData("")]
+public async Task SearchProductsAsync_InvalidSortBy_ThrowsArgumentException(
+    string sortBy)
+{
+    var request = new ProductSearchRequest
+    {
+        SortBy = sortBy
+    };
+
+    await Assert.ThrowsAsync<ArgumentException>(
+        () => _service.SearchProductsAsync(request));
+}
+
+[Theory]
+[InlineData("up")]
+[InlineData("down")]
+[InlineData("")]
+public async Task SearchProductsAsync_InvalidSortDirection_ThrowsArgumentException(
+    string direction)
+{
+    var request = new ProductSearchRequest
+    {
+        SortDirection = direction
+    };
+
+    await Assert.ThrowsAsync<ArgumentException>(
+        () => _service.SearchProductsAsync(request));
+}
+
+[Theory]
+[InlineData(0)]
+[InlineData(-1)]
+public async Task SearchProductsAsync_InvalidPageNumber_ThrowsArgumentException(
+    int pageNumber)
+{
+    var request = new ProductSearchRequest
+    {
+        PageNumber = pageNumber
+    };
+
+    await Assert.ThrowsAsync<ArgumentException>(
+        () => _service.SearchProductsAsync(request));
+}
+
+[Theory]
+[InlineData(0)]
+[InlineData(101)]
+public async Task SearchProductsAsync_InvalidPageSize_ThrowsArgumentException(
+    int pageSize)
+{
+    var request = new ProductSearchRequest
+    {
+        PageSize = pageSize
+    };
+
+    await Assert.ThrowsAsync<ArgumentException>(
+        () => _service.SearchProductsAsync(request));
+}
 }
 
