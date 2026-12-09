@@ -269,6 +269,14 @@
                     (click)="viewProduct(product)">
                     View
                   </button>
+                  @if (!isAdmin) {
+  <button
+    type="button"
+    [disabled]="!product.isActive || product.stockQuantity <= 0"
+    (click)="addToCart(product)">
+    Add to Cart
+  </button>
+}
 
                   <!-- Only Admin can edit or delete -->
                   @if (isAdmin) {

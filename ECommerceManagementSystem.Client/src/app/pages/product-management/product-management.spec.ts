@@ -1,4 +1,3 @@
-
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import {
@@ -13,7 +12,13 @@ import {
 import { ProductManagement } from './product-management';
 import { ProductService } from '../../services/product';
 import { CategoryService } from '../../services/category';
-import { Product, PagedProductResponse } from '../../models/product';
+import { CartService } from '../../services/cart';
+
+import {
+  Product,
+  PagedProductResponse
+} from '../../models/product';
+
 import { Category } from '../../models/category';
 
 describe('ProductManagement', () => {
@@ -31,6 +36,10 @@ describe('ProductManagement', () => {
 
   let categoryService: {
     getCategories: ReturnType<typeof vi.fn>;
+  };
+
+  let cartService: {
+    addItem: ReturnType<typeof vi.fn>;
   };
 
   const mockProducts: Product[] = [
@@ -99,11 +108,16 @@ describe('ProductManagement', () => {
       getCategories: vi.fn().mockReturnValue(of(mockCategories))
     };
 
+    cartService = {
+      addItem: vi.fn().mockReturnValue(of({}))
+    };
+
     await TestBed.configureTestingModule({
       imports: [ProductManagement],
       providers: [
         { provide: ProductService, useValue: productService },
-        { provide: CategoryService, useValue: categoryService }
+        { provide: CategoryService, useValue: categoryService },
+        { provide: CartService, useValue: cartService }
       ]
     }).compileComponents();
 
@@ -186,6 +200,7 @@ describe('ProductManagement', () => {
     expect(component.errorMessage).toBe(
       'Minimum price cannot exceed maximum price.'
     );
+
     expect(productService.searchProducts).toHaveBeenCalledTimes(
       previousCallCount
     );
@@ -215,24 +230,25 @@ describe('ProductManagement', () => {
   // Pagination
 
   it('should change to the requested page', () => {
-  component.totalPages = 3;
+    component.totalPages = 3;
 
-  productService.searchProducts.mockReturnValue(
-    of({
-      ...mockPagedResponse,
-      pageNumber: 2
-    })
-  );
+    productService.searchProducts.mockReturnValue(
+      of({
+        ...mockPagedResponse,
+        pageNumber: 2
+      })
+    );
 
-  component.changePage(2);
+    component.changePage(2);
 
-  expect(component.pageNumber).toBe(2);
-  expect(productService.searchProducts).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      pageNumber: 2
-    })
-  );
-});
+    expect(component.pageNumber).toBe(2);
+
+    expect(productService.searchProducts).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        pageNumber: 2
+      })
+    );
+  });
 
   it('should not change to an invalid page', () => {
     component.totalPages = 3;
@@ -241,6 +257,7 @@ describe('ProductManagement', () => {
     component.changePage(0);
 
     expect(component.pageNumber).toBe(1);
+
     expect(productService.searchProducts).toHaveBeenCalledTimes(
       previousCallCount
     );
@@ -253,6 +270,7 @@ describe('ProductManagement', () => {
     component.changePage(4);
 
     expect(component.pageNumber).toBe(1);
+
     expect(productService.searchProducts).toHaveBeenCalledTimes(
       previousCallCount
     );
@@ -286,9 +304,11 @@ describe('ProductManagement', () => {
 
   it('should reject incomplete product details', () => {
     component.productName = 'Keyboard';
+
     component.saveProduct();
 
     expect(productService.createProduct).not.toHaveBeenCalled();
+
     expect(component.errorMessage).toBe(
       'Please complete all required fields.'
     );
@@ -395,5 +415,58 @@ describe('ProductManagement', () => {
     component.viewProduct(mockProducts[0]);
 
     expect(component.errorMessage).toBe('Product not found');
+  });
+
+  // Customer Cart functionality
+
+  it('should add a product to the cart for a customer', () => {
+    component.isAdmin = false;
+
+    component.addToCart(mockProducts[0]);
+
+    expect(cartService.addItem).toHaveBeenCalledWith({
+      productId: 1,
+      quantity: 1
+    });
+
+    expect(component.successMessage).toBe(
+      'Wireless Mouse added to your cart.'
+    );
+  });
+
+  it('should not add an unavailable product to the cart', () => {
+    component.isAdmin = false;
+
+    const unavailableProduct: Product = {
+      ...mockProducts[0],
+      isActive: false
+    };
+
+    component.addToCart(unavailableProduct);
+
+    expect(cartService.addItem).not.toHaveBeenCalled();
+
+    expect(component.errorMessage).toBe(
+      'This product is currently unavailable.'
+    );
+  });
+
+  it('should display an error when adding a product to cart fails', () => {
+    component.isAdmin = false;
+
+    cartService.addItem.mockReturnValue(
+      throwError(() => ({
+        error: { message: 'Insufficient stock.' }
+      }))
+    );
+
+    component.addToCart(mockProducts[0]);
+
+    expect(cartService.addItem).toHaveBeenCalledWith({
+      productId: 1,
+      quantity: 1
+    });
+
+    expect(component.errorMessage).toBe('Insufficient stock.');
   });
 });

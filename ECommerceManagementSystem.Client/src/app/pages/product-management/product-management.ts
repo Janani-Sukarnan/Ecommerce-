@@ -10,7 +10,7 @@ import { FormsModule } from '@angular/forms';
 
 import { ProductService } from '../../services/product';
 import { CategoryService } from '../../services/category';
-
+import { CartService } from '../../services/cart';
 import {
   Product,
   ProductRequest,
@@ -40,6 +40,7 @@ export class ProductManagement implements OnInit {
 
   private productService = inject(ProductService);
   private categoryService = inject(CategoryService);
+  private cartService = inject(CartService);
   private cdr = inject(ChangeDetectorRef);
   private tokenService = inject(TokenService);
 
@@ -287,5 +288,32 @@ changePage(page: number): void {
 changePageSize(): void {
   this.pageNumber = 1;
   this.loadProducts();
+}
+addToCart(product: Product): void {
+  this.errorMessage = '';
+  this.successMessage = '';
+
+  if (this.isAdmin) {
+    return;
+  }
+
+  if (!product.isActive || product.stockQuantity <= 0) {
+    this.errorMessage = 'This product is currently unavailable.';
+    return;
+  }
+
+  this.cartService.addItem({
+    productId: product.productId,
+    quantity: 1
+  }).subscribe({
+    next: () => {
+      this.successMessage = `${product.productName} added to your cart.`;
+      this.cdr.detectChanges();
+    },
+    error: error => {
+      this.showError(error);
+      this.cdr.detectChanges();
+    }
+  });
 }
 }
