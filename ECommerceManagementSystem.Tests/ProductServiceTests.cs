@@ -260,5 +260,109 @@ public async Task SearchProductsAsync_InvalidPageSize_ThrowsArgumentException(
     await Assert.ThrowsAsync<ArgumentException>(
         () => _service.SearchProductsAsync(request));
 }
+
+    [Fact]
+    public async Task UpdateProductAsync_ValidProduct_UpdatesProduct()
+    {
+        var existingProduct = CreateValidProduct();
+        existingProduct.ProductId = 1;
+
+        _productRepository
+            .Setup(r => r.GetByIdAsync(1))
+            .ReturnsAsync(existingProduct);
+
+        _categoryRepository
+            .Setup(r => r.GetByIdAsync(1))
+            .ReturnsAsync(new Category
+            {
+                CategoryId = 1,
+                CategoryName = "Electronics"
+            });
+
+        _productRepository
+            .Setup(r => r.SkuExistsAsync("LAP-001", 1))
+            .ReturnsAsync(false);
+
+        var updatedProduct = CreateValidProduct();
+        updatedProduct.ProductName = "Updated Laptop";
+        updatedProduct.Price = 60000;
+
+        var result = await _service.UpdateProductAsync(1, updatedProduct);
+
+        Assert.NotNull(result);
+        Assert.Equal("Updated Laptop", result.ProductName);
+        Assert.Equal(60000, result.Price);
+
+        _productRepository.Verify(
+            r => r.UpdateAsync(existingProduct), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateProductAsync_ProductDoesNotExist_ReturnsNull()
+    {
+        _productRepository
+            .Setup(r => r.GetByIdAsync(99))
+            .ReturnsAsync((Product?)null);
+
+        var result = await _service.UpdateProductAsync(
+            99, CreateValidProduct());
+
+        Assert.Null(result);
+
+        _productRepository.Verify(
+            r => r.UpdateAsync(It.IsAny<Product>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateProductAsync_MissingCategory_ThrowsArgumentException()
+    {
+        _productRepository
+            .Setup(r => r.GetByIdAsync(1))
+            .ReturnsAsync(CreateValidProduct());
+
+        _categoryRepository
+            .Setup(r => r.GetByIdAsync(1))
+            .ReturnsAsync((Category?)null);
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => _service.UpdateProductAsync(1, CreateValidProduct()));
+
+        _productRepository.Verify(
+            r => r.UpdateAsync(It.IsAny<Product>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task DeleteProductAsync_ExistingProduct_DeletesProduct()
+    {
+        var product = CreateValidProduct();
+        product.ProductId = 1;
+
+        _productRepository
+            .Setup(r => r.GetByIdAsync(1))
+            .ReturnsAsync(product);
+
+        var result = await _service.DeleteProductAsync(1);
+
+        Assert.True(result);
+
+        _productRepository.Verify(
+            r => r.DeleteAsync(product), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteProductAsync_ProductDoesNotExist_ReturnsFalse()
+    {
+        _productRepository
+            .Setup(r => r.GetByIdAsync(99))
+            .ReturnsAsync((Product?)null);
+
+        var result = await _service.DeleteProductAsync(99);
+
+        Assert.False(result);
+
+        _productRepository.Verify(
+            r => r.DeleteAsync(It.IsAny<Product>()), Times.Never);
+    }
+
 }
 
