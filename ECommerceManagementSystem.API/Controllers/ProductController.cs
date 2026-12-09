@@ -1,5 +1,5 @@
 
-using ECommerceManagementSystem.API.DTOs.Product;
+
 using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Services.Interface;
 using Microsoft.AspNetCore.Mvc;
