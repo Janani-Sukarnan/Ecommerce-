@@ -8,6 +8,7 @@ import {
 } from '@angular/forms';
 import { AuthService } from '../../services/auth';
 import { TokenService } from '../../services/token';
+import { Router } from '@angular/router';
 @Component({
   selector: 'app-login',
   standalone: true,
@@ -21,7 +22,8 @@ export class Login {
   constructor(
   private fb: FormBuilder,
   private authService: AuthService,
-  private tokenService: TokenService
+  private tokenService: TokenService,
+  private router: Router
 ) {
   this.loginForm = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -41,7 +43,11 @@ export class Login {
 
       alert(`Welcome ${response.name}! Your role is ${response.role}.`);
 
-      console.log('Login successful. Token saved.');
+      if (response.role === 'Admin') {
+        this.router.navigate(['/products']);
+      } else {
+        this.router.navigate(['/']);
+      }
     },
     error: (error) => {
       alert(error.error?.message || 'Login failed. Please check your credentials.');
@@ -49,4 +55,4 @@ export class Login {
     }
   });
 }
-  }
+}
