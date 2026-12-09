@@ -92,9 +92,6 @@ namespace ECommerceManagementSystem.API.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
 
-                    b.Property<int>("CustomerId")
-                        .HasColumnType("int");
-
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -105,9 +102,13 @@ namespace ECommerceManagementSystem.API.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
 
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
                     b.HasKey("CartId");
 
-                    b.HasIndex("CustomerId");
+                    b.HasIndex("UserId")
+                        .IsUnique();
 
                     b.ToTable("Carts", (string)null);
                 });
@@ -508,6 +509,45 @@ namespace ECommerceManagementSystem.API.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ECommerceManagementSystem.API.Entities.User", b =>
+                {
+                    b.Property<int>("UserId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserId"));
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.ToTable("Users", (string)null);
+                });
+
             modelBuilder.Entity("ECommerceManagementSystem.API.Entities.Address", b =>
                 {
                     b.HasOne("ECommerceManagementSystem.API.Entities.Customer", "Customer")
@@ -521,13 +561,13 @@ namespace ECommerceManagementSystem.API.Migrations
 
             modelBuilder.Entity("ECommerceManagementSystem.API.Entities.Cart", b =>
                 {
-                    b.HasOne("ECommerceManagementSystem.API.Entities.Customer", "Customer")
-                        .WithMany("Carts")
-                        .HasForeignKey("CustomerId")
+                    b.HasOne("ECommerceManagementSystem.API.Entities.User", "User")
+                        .WithOne("Cart")
+                        .HasForeignKey("ECommerceManagementSystem.API.Entities.Cart", "UserId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.Navigation("Customer");
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ECommerceManagementSystem.API.Entities.CartItem", b =>
@@ -634,8 +674,6 @@ namespace ECommerceManagementSystem.API.Migrations
                 {
                     b.Navigation("Addresses");
 
-                    b.Navigation("Carts");
-
                     b.Navigation("Orders");
                 });
 
@@ -653,6 +691,11 @@ namespace ECommerceManagementSystem.API.Migrations
                     b.Navigation("CartItems");
 
                     b.Navigation("OrderItems");
+                });
+
+            modelBuilder.Entity("ECommerceManagementSystem.API.Entities.User", b =>
+                {
+                    b.Navigation("Cart");
                 });
 #pragma warning restore 612, 618
         }

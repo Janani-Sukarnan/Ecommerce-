@@ -22,7 +22,7 @@ public class Customer
     // Navigation properties
     public ICollection<Address> Addresses { get; set; } = new List<Address>();
 
-    public ICollection<Cart> Carts { get; set; } = new List<Cart>();
+    
 
     public ICollection<Order> Orders { get; set; } = new List<Order>();
 }

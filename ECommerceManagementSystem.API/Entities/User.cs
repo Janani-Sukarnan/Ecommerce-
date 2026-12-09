@@ -14,4 +14,6 @@ public class User
     public string Role { get; set; } = string.Empty;
 
     public bool IsActive { get; set; } = true;
+
+    public Cart? Cart { get; set; }
 }

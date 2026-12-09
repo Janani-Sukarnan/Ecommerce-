@@ -22,11 +22,12 @@ public class CartConfiguration : IEntityTypeConfiguration<Cart>
         builder.Property(c => c.IsActive)
             .HasDefaultValue(true);
 
-        builder.HasIndex(c => c.CustomerId);
+        builder.HasIndex(c => c.UserId)
+            .IsUnique();
 
-        builder.HasOne(c => c.Customer)
-            .WithMany(c => c.Carts)
-            .HasForeignKey(c => c.CustomerId)
+        builder.HasOne(c => c.User)
+            .WithOne(u => u.Cart)
+            .HasForeignKey<Cart>(c => c.UserId)
             .OnDelete(DeleteBehavior.NoAction);
     }
 }
