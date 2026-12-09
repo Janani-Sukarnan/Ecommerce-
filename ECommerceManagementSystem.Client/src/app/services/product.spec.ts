@@ -15,7 +15,7 @@ describe('ProductService', () => {
   let service: ProductService;
   let httpMock: HttpTestingController;
 
-  const apiUrl = 'http://localhost:5000/api/product';
+  const apiUrl = 'http://localhost:5248/api/product';
 
   const mockProduct = {
     productId: 1,

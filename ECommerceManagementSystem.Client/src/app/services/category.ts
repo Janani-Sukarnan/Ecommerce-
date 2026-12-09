@@ -19,7 +19,7 @@ export interface UpdateCategoryRequest extends CategoryRequest {
 export class CategoryService {
   private http = inject(HttpClient);
 
-  private apiUrl = 'http://localhost:5000/api/category';
+  private apiUrl = 'http://localhost:5248/api/category';
 
   getCategories(): Observable<Category[]> {
     return this.http.get<Category[]>(this.apiUrl);

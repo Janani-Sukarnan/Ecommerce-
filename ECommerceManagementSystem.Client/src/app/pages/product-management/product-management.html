@@ -123,14 +123,110 @@
     </section>
   }
 
+  <!-- Product Search and Filters -->
+  <section class="card">
+    <h3>Search Products</h3>
+
+    <div class="search-filters">
+
+      <div>
+        <label for="searchTerm">Search</label>
+        <input
+          id="searchTerm"
+          type="text"
+          name="searchTerm"
+          [(ngModel)]="searchTerm"
+          placeholder="Product name, SKU or description">
+      </div>
+
+      <div>
+        <label for="searchCategoryId">Category</label>
+        <select
+          id="searchCategoryId"
+          name="searchCategoryId"
+          [(ngModel)]="searchCategoryId">
+          <option [ngValue]="null">All categories</option>
+
+          @for (category of categories; track category.categoryId) {
+            <option [ngValue]="category.categoryId">
+              {{ category.categoryName }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="minPrice">Minimum Price (₹)</label>
+        <input
+          id="minPrice"
+          type="number"
+          name="minPrice"
+          [(ngModel)]="minPrice"
+          min="0"
+          step="0.01">
+      </div>
+
+      <div>
+        <label for="maxPrice">Maximum Price (₹)</label>
+        <input
+          id="maxPrice"
+          type="number"
+          name="maxPrice"
+          [(ngModel)]="maxPrice"
+          min="0"
+          step="0.01">
+      </div>
+
+      <div>
+        <label for="sortBy">Sort By</label>
+        <select
+          id="sortBy"
+          name="sortBy"
+          [(ngModel)]="sortBy">
+          <option value="name">Product Name</option>
+          <option value="price">Price</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="sortDirection">Sort Direction</label>
+        <select
+          id="sortDirection"
+          name="sortDirection"
+          [(ngModel)]="sortDirection">
+          <option value="asc">Ascending</option>
+          <option value="desc">Descending</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="actions">
+      <button
+        type="button"
+        (click)="applySearch()">
+        Search
+      </button>
+
+      <button
+        type="button"
+        class="cancel"
+        (click)="clearSearch()">
+        Clear Filters
+      </button>
+    </div>
+  </section>
+
   <!-- Product List -->
   <section class="card">
     <h3>Product List</h3>
 
+    <p>Showing {{ products.length }} of {{ totalCount }} products</p>
+
     @if (loading) {
       <p>Loading products...</p>
     } @else if (products.length === 0) {
-      <p>No products found.</p>
+      <p>No products found. Try changing your search filters.</p>
     } @else {
 
       <div class="table-wrapper">
@@ -153,7 +249,6 @@
               <tr>
                 <td>{{ product.productId }}</td>
 
-                <!-- Custom Pipe and Directive -->
                 <td appHighlight>
                   {{ product.productName | uppercaseFirst }}
                 </td>
@@ -190,6 +285,34 @@
         </table>
       </div>
     }
+
+    <!-- Pagination -->
+    @if (totalPages > 0) {
+      <div class="pagination">
+
+        <button
+          type="button"
+          class="cancel"
+          [disabled]="pageNumber <= 1 || loading"
+          (click)="changePage(pageNumber - 1)">
+          Previous
+        </button>
+
+        <span>
+          Page {{ pageNumber }} of {{ totalPages }}
+        </span>
+
+        <button
+          type="button"
+          class="cancel"
+          [disabled]="pageNumber >= totalPages || loading"
+          (click)="changePage(pageNumber + 1)">
+          Next
+        </button>
+
+      </div>
+    }
+
   </section>
 
 </div>

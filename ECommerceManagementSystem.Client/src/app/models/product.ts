@@ -23,3 +23,21 @@ export interface ProductRequest {
 export interface UpdateProductRequest extends ProductRequest {
   isActive: boolean;
 }
+export interface ProductSearchRequest {
+  searchTerm?: string;
+  categoryId?: number;
+  minPrice?: number;
+  maxPrice?: number;
+  sortBy?: string;
+  sortDirection?: string;
+  pageNumber?: number;
+  pageSize?: number;
+}
+
+export interface PagedProductResponse {
+  items: Product[];
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}

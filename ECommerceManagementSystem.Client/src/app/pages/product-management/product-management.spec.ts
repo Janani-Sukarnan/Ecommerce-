@@ -13,7 +13,7 @@ import {
 import { ProductManagement } from './product-management';
 import { ProductService } from '../../services/product';
 import { CategoryService } from '../../services/category';
-import { Product } from '../../models/product';
+import { Product, PagedProductResponse } from '../../models/product';
 import { Category } from '../../models/category';
 
 describe('ProductManagement', () => {
@@ -22,6 +22,7 @@ describe('ProductManagement', () => {
 
   let productService: {
     getProducts: ReturnType<typeof vi.fn>;
+    searchProducts: ReturnType<typeof vi.fn>;
     getProductById: ReturnType<typeof vi.fn>;
     createProduct: ReturnType<typeof vi.fn>;
     updateProduct: ReturnType<typeof vi.fn>;
@@ -76,9 +77,18 @@ describe('ProductManagement', () => {
     }
   ];
 
+  const mockPagedResponse: PagedProductResponse = {
+    items: mockProducts,
+    pageNumber: 1,
+    pageSize: 10,
+    totalCount: 2,
+    totalPages: 1
+  };
+
   beforeEach(async () => {
     productService = {
       getProducts: vi.fn().mockReturnValue(of(mockProducts)),
+      searchProducts: vi.fn().mockReturnValue(of(mockPagedResponse)),
       getProductById: vi.fn().mockReturnValue(of(mockProducts[0])),
       createProduct: vi.fn().mockReturnValue(of(mockProducts[0])),
       updateProduct: vi.fn().mockReturnValue(of(mockProducts[0])),
@@ -106,14 +116,18 @@ describe('ProductManagement', () => {
     vi.restoreAllMocks();
   });
 
+  // Component initialization
+
   it('should create the component', () => {
     expect(component).toBeTruthy();
   });
 
   it('should load products during initialization', () => {
-    expect(productService.getProducts).toHaveBeenCalled();
+    expect(productService.searchProducts).toHaveBeenCalled();
     expect(component.products.length).toBe(2);
     expect(component.products[0].productName).toBe('Wireless Mouse');
+    expect(component.totalCount).toBe(2);
+    expect(component.totalPages).toBe(1);
   });
 
   it('should load only active categories', () => {
@@ -123,7 +137,7 @@ describe('ProductManagement', () => {
   });
 
   it('should display an error when loading products fails', () => {
-    productService.getProducts.mockReturnValue(
+    productService.searchProducts.mockReturnValue(
       throwError(() => ({
         error: { message: 'Unable to load products' }
       }))
@@ -134,6 +148,117 @@ describe('ProductManagement', () => {
     expect(component.errorMessage).toBe('Unable to load products');
     expect(component.loading).toBe(false);
   });
+
+  // Product search
+
+  it('should apply search filters', () => {
+    component.searchTerm = 'mouse';
+    component.searchCategoryId = 1;
+    component.minPrice = 100;
+    component.maxPrice = 1000;
+    component.sortBy = 'price';
+    component.sortDirection = 'desc';
+
+    component.applySearch();
+
+    expect(component.pageNumber).toBe(1);
+    expect(productService.searchProducts).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        searchTerm: 'mouse',
+        categoryId: 1,
+        minPrice: 100,
+        maxPrice: 1000,
+        sortBy: 'price',
+        sortDirection: 'desc',
+        pageNumber: 1
+      })
+    );
+  });
+
+  it('should reject a minimum price greater than maximum price', () => {
+    const previousCallCount = productService.searchProducts.mock.calls.length;
+
+    component.minPrice = 1000;
+    component.maxPrice = 100;
+
+    component.applySearch();
+
+    expect(component.errorMessage).toBe(
+      'Minimum price cannot exceed maximum price.'
+    );
+    expect(productService.searchProducts).toHaveBeenCalledTimes(
+      previousCallCount
+    );
+  });
+
+  it('should clear all search filters', () => {
+    component.searchTerm = 'mouse';
+    component.searchCategoryId = 1;
+    component.minPrice = 100;
+    component.maxPrice = 1000;
+    component.sortBy = 'price';
+    component.sortDirection = 'desc';
+    component.pageNumber = 2;
+
+    component.clearSearch();
+
+    expect(component.searchTerm).toBe('');
+    expect(component.searchCategoryId).toBeNull();
+    expect(component.minPrice).toBeNull();
+    expect(component.maxPrice).toBeNull();
+    expect(component.sortBy).toBe('name');
+    expect(component.sortDirection).toBe('asc');
+    expect(component.pageNumber).toBe(1);
+    expect(productService.searchProducts).toHaveBeenCalled();
+  });
+
+  // Pagination
+
+  it('should change to the requested page', () => {
+  component.totalPages = 3;
+
+  productService.searchProducts.mockReturnValue(
+    of({
+      ...mockPagedResponse,
+      pageNumber: 2
+    })
+  );
+
+  component.changePage(2);
+
+  expect(component.pageNumber).toBe(2);
+  expect(productService.searchProducts).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      pageNumber: 2
+    })
+  );
+});
+
+  it('should not change to an invalid page', () => {
+    component.totalPages = 3;
+    const previousCallCount = productService.searchProducts.mock.calls.length;
+
+    component.changePage(0);
+
+    expect(component.pageNumber).toBe(1);
+    expect(productService.searchProducts).toHaveBeenCalledTimes(
+      previousCallCount
+    );
+  });
+
+  it('should not change to a page greater than total pages', () => {
+    component.totalPages = 3;
+    const previousCallCount = productService.searchProducts.mock.calls.length;
+
+    component.changePage(4);
+
+    expect(component.pageNumber).toBe(1);
+    expect(productService.searchProducts).toHaveBeenCalledTimes(
+      previousCallCount
+    );
+  });
+
+  // Product CRUD
 
   it('should add a product successfully', () => {
     component.productName = 'Keyboard';

@@ -15,7 +15,7 @@ describe('CategoryService', () => {
   let service: CategoryService;
   let httpMock: HttpTestingController;
 
-  const apiUrl = 'http://localhost:5000/api/category';
+  const apiUrl = 'http://localhost:5248/api/category';
 
   const mockCategory = {
     categoryId: 1,

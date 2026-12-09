@@ -14,7 +14,8 @@ import { CategoryService } from '../../services/category';
 import {
   Product,
   ProductRequest,
-  UpdateProductRequest
+  UpdateProductRequest,
+  ProductSearchRequest
 } from '../../models/product';
 
 import { Category } from '../../models/category';
@@ -57,6 +58,18 @@ export class ProductManagement implements OnInit {
   loading = false;
   errorMessage = '';
   successMessage = '';
+  searchTerm = '';
+  searchCategoryId: number | null = null;
+  minPrice: number | null = null;
+  maxPrice: number | null = null;
+
+  sortBy = 'name';
+  sortDirection = 'asc';
+
+  pageNumber = 1;
+  pageSize = 10;
+  totalCount = 0;
+  totalPages = 0;
 
   ngOnInit(): void {
     this.loadProducts();
@@ -64,21 +77,38 @@ export class ProductManagement implements OnInit {
   }
 
   loadProducts(): void {
-    this.loading = true;
+  this.loading = true;
+  this.errorMessage = '';
 
-    this.productService.getProducts().subscribe({
-      next: data => {
-        this.products = data;
-        this.loading = false;
-        this.cdr.detectChanges();
-      },
-      error: error => {
-        this.showError(error);
-        this.loading = false;
-        this.cdr.detectChanges();
-      }
-    });
-  }
+  const request: ProductSearchRequest = {
+    searchTerm: this.searchTerm,
+    categoryId: this.searchCategoryId ?? undefined,
+    minPrice: this.minPrice ?? undefined,
+    maxPrice: this.maxPrice ?? undefined,
+    sortBy: this.sortBy,
+    sortDirection: this.sortDirection,
+    pageNumber: this.pageNumber,
+    pageSize: this.pageSize
+  };
+
+  this.productService.searchProducts(request).subscribe({
+    next: response => {
+      this.products = response.items;
+      this.totalCount = response.totalCount;
+      this.totalPages = response.totalPages;
+      this.pageNumber = response.pageNumber;
+      this.pageSize = response.pageSize;
+
+      this.loading = false;
+      this.cdr.detectChanges();
+    },
+    error: error => {
+      this.showError(error);
+      this.loading = false;
+      this.cdr.detectChanges();
+    }
+  });
+}
 
   loadCategories(): void {
     this.categoryService.getCategories().subscribe({
@@ -217,4 +247,39 @@ export class ProductManagement implements OnInit {
       error.error?.title ||
       'Something went wrong. Please try again.';
   }
+  applySearch(): void {
+  if (
+    this.minPrice !== null &&
+    this.maxPrice !== null &&
+    this.minPrice > this.maxPrice
+  ) {
+    this.errorMessage = 'Minimum price cannot exceed maximum price.';
+    return;
+  }
+
+  this.errorMessage = '';
+  this.pageNumber = 1;
+  this.loadProducts();
+}
+
+clearSearch(): void {
+  this.searchTerm = '';
+  this.searchCategoryId = null;
+  this.minPrice = null;
+  this.maxPrice = null;
+  this.sortBy = 'name';
+  this.sortDirection = 'asc';
+  this.pageNumber = 1;
+
+  this.loadProducts();
+}
+
+changePage(page: number): void {
+  if (page < 1 || page > this.totalPages) {
+    return;
+  }
+
+  this.pageNumber = page;
+  this.loadProducts();
+}
 }
