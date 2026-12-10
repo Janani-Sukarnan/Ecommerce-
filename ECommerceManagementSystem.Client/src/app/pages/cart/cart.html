@@ -1,3 +1,4 @@
+
 <div class="cart-container">
   <h2>My Shopping Cart</h2>
   <p class="subtitle">Review your items before checkout.</p>
@@ -10,81 +11,85 @@
     <div class="error">{{ errorMessage }}</div>
   }
 
-  @if (loading) {
-    <p class="loading">Loading your cart...</p>
-  } @else if (cart && cart.items.length === 0) {
-    <section class="empty-cart">
-      <h3>Your cart is empty</h3>
-      <p>Browse products and add something you like.</p>
-      <a routerLink="/products">Continue Shopping</a>
-    </section>
-  } @else if (cart) {
-    <section class="cart-card">
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Product</th>
-              <th>SKU</th>
-              <th>Unit Price</th>
-              <th>Quantity</th>
-              <th>Subtotal</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            @for (item of cart.items; track item.cartItemId) {
+  @if (cart$ | async; as cart) {
+    @if (loading) {
+      <p class="loading">Loading your cart...</p>
+    } @else if (cart.items.length === 0) {
+      <section class="empty-cart">
+        <h3>Your cart is empty</h3>
+        <p>Browse products and add something you like.</p>
+        <a routerLink="/products">Continue Shopping</a>
+      </section>
+    } @else {
+      <section class="cart-card">
+        <div class="table-wrapper">
+          <table>
+            <thead>
               <tr>
-                <td>{{ item.productName }}</td>
-                <td>{{ item.sku }}</td>
-                <td>?{{ item.unitPrice | number:'1.2-2' }}</td>
+                <th>Product</th>
+                <th>SKU</th>
+                <th>Unit Price</th>
+                <th>Quantity</th>
+                <th>Subtotal</th>
+                <th>Action</th>
+              </tr>
+            </thead>
 
-                <td>
-                  <div class="quantity-control">
-                    <input
-                      type="number"
-                      min="1"
-                      [max]="item.availableStock"
-                      [(ngModel)]="item.quantity"
-                      [name]="'quantity-' + item.cartItemId">
+            <tbody>
+              @for (item of cart.items; track item.cartItemId) {
+                <tr>
+                  <td>{{ item.productName }}</td>
+                  <td>{{ item.sku }}</td>
+                  <td>₹{{ item.unitPrice | number:'1.2-2' }}</td>
 
+                  <td>
+                    <div class="quantity-control">
+                      <input
+                        type="number"
+                        min="1"
+                        [max]="item.availableStock"
+                        [(ngModel)]="item.quantity"
+                        [name]="'quantity-' + item.cartItemId">
+
+                      <button
+                        type="button"
+                        [disabled]="updatingItemId === item.cartItemId"
+                        (click)="updateQuantity(item)">
+                        {{ updatingItemId === item.cartItemId ? 'Saving...' : 'Update' }}
+                      </button>
+                    </div>
+                    <small>{{ item.availableStock }} available</small>
+                  </td>
+
+                  <td>₹{{ item.subtotal | number:'1.2-2' }}</td>
+
+                  <td>
                     <button
                       type="button"
-                      [disabled]="updatingItemId === item.cartItemId"
-                      (click)="updateQuantity(item)">
-                      {{ updatingItemId === item.cartItemId ? 'Saving...' : 'Update' }}
+                      class="remove-button"
+                      (click)="removeItem(item)">
+                      Remove
                     </button>
-                  </div>
-                  <small>{{ item.availableStock }} available</small>
-                </td>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
 
-                <td>?{{ item.subtotal | number:'1.2-2' }}</td>
-
-                <td>
-                  <button
-                    type="button"
-                    class="remove-button"
-                    (click)="removeItem(item)">
-                    Remove
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-
-      <div class="cart-summary">
-        <p>Total items: <strong>{{ cart.totalItems }}</strong></p>
-        <h3>
-          Cart Total:
-          ?{{ cart.totalAmount | number:'1.2-2' }}
-        </h3>
-        <p class="checkout-note">
-          Checkout will be available in a later step.
-        </p>
-      </div>
-    </section>
+        <div class="cart-summary">
+          <p>Total items: <strong>{{ cart.totalItems }}</strong></p>
+          <h3>
+            Cart Total:
+            ₹{{ cart.totalAmount | number:'1.2-2' }}
+          </h3>
+          <p class="checkout-note">
+            Checkout will be available in a later step.
+          </p>
+        </div>
+      </section>
+    }
+  } @else if (loading) {
+    <p class="loading">Loading your cart...</p>
   }
 </div>

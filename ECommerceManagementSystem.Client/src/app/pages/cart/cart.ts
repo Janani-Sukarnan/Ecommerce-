@@ -1,21 +1,25 @@
-import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+
+import { Component, OnInit, inject } from '@angular/core';
+import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { CartService } from '../../services/cart';
-import { Cart as CartModel, CartItem } from '../../models/cart';
-import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+
+import { CartService } from '../../services/cart';
+import { CartItem } from '../../models/cart';
+
 @Component({
   selector: 'app-cart',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, RouterLink],
+  imports: [AsyncPipe, FormsModule, DecimalPipe, RouterLink],
   templateUrl: './cart.html',
   styleUrl: './cart.css'
 })
 export class Cart implements OnInit {
   private cartService = inject(CartService);
-  private cdr = inject(ChangeDetectorRef);
 
-  cart: CartModel | null = null;
+  // Observable shared by CartService.
+  readonly cart$ = this.cartService.cart$;
+
   loading = false;
   errorMessage = '';
   successMessage = '';
@@ -25,21 +29,21 @@ export class Cart implements OnInit {
     this.loadCart();
   }
 
-  loadCart(): void {
+  loadCart(clearError = true): void {
     this.loading = true;
-    this.errorMessage = '';
+
+    if (clearError) {
+      this.errorMessage = '';
+    }
 
     this.cartService.getCart().subscribe({
-      next: response => {
-        this.cart = response;
+      next: () => {
         this.loading = false;
-        this.cdr.detectChanges();
       },
       error: error => {
         this.errorMessage =
           error.error?.message || 'Unable to load your cart.';
         this.loading = false;
-        this.cdr.detectChanges();
       }
     });
   }
@@ -47,14 +51,14 @@ export class Cart implements OnInit {
   updateQuantity(item: CartItem): void {
     if (!Number.isInteger(item.quantity) || item.quantity < 1) {
       this.errorMessage = 'Quantity must be at least 1.';
-      this.loadCart();
+      this.loadCart(false);
       return;
     }
 
     if (item.quantity > item.availableStock) {
       this.errorMessage =
         `Only ${item.availableStock} units are available for ${item.productName}.`;
-      this.loadCart();
+      this.loadCart(false);
       return;
     }
 
@@ -65,18 +69,15 @@ export class Cart implements OnInit {
     this.cartService.updateItem(item.cartItemId, {
       quantity: item.quantity
     }).subscribe({
-      next: response => {
-        this.cart = response;
+      next: () => {
         this.successMessage = 'Cart quantity updated.';
         this.updatingItemId = null;
-        this.cdr.detectChanges();
       },
       error: error => {
         this.errorMessage =
           error.error?.message || 'Unable to update cart quantity.';
         this.updatingItemId = null;
-        this.loadCart();
-        this.cdr.detectChanges();
+        this.loadCart(false);
       }
     });
   }
@@ -90,15 +91,12 @@ export class Cart implements OnInit {
     this.successMessage = '';
 
     this.cartService.removeItem(item.cartItemId).subscribe({
-      next: response => {
-        this.cart = response;
+      next: () => {
         this.successMessage = 'Item removed from your cart.';
-        this.cdr.detectChanges();
       },
       error: error => {
         this.errorMessage =
           error.error?.message || 'Unable to remove the item.';
-        this.cdr.detectChanges();
       }
     });
   }
