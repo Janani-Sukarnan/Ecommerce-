@@ -8,8 +8,13 @@ import {
   ValidationErrors,
   Validators
 } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 
 import { CartService } from '../../services/cart';
+import { OrderService } from '../../services/order';
+import { CheckoutRequest } from '../../models/order';
+
 function validPersonName(control: AbstractControl): ValidationErrors | null {
   const value = String(control.value ?? '');
 
@@ -21,6 +26,7 @@ function validPersonName(control: AbstractControl): ValidationErrors | null {
     ? null
     : { invalidName: true };
 }
+
 @Component({
   selector: 'app-checkout',
   standalone: true,
@@ -31,20 +37,38 @@ function validPersonName(control: AbstractControl): ValidationErrors | null {
 export class Checkout implements OnInit {
   private fb = inject(FormBuilder);
   private cartService = inject(CartService);
+  private orderService = inject(OrderService);
+  private router = inject(Router);
 
   cart$ = this.cartService.cart$;
+
   cartError = '';
+  checkoutError = '';
+  isSubmitting = false;
 
   checkoutForm = this.fb.group({
-    fullName: ['', [Validators.required, Validators.maxLength(100), validPersonName]],
+    fullName: ['', [
+      Validators.required,
+      Validators.maxLength(100),
+      validPersonName
+    ]],
     phoneNumber: ['', [
       Validators.required,
       Validators.pattern(/^[0-9]{10}$/)
     ]],
-    addressLine1: ['', [Validators.required, Validators.maxLength(200)]],
+    addressLine1: ['', [
+      Validators.required,
+      Validators.maxLength(200)
+    ]],
     addressLine2: [''],
-    city: ['', [Validators.required, Validators.maxLength(100)]],
-    state: ['', [Validators.required, Validators.maxLength(100)]],
+    city: ['', [
+      Validators.required,
+      Validators.maxLength(100)
+    ]],
+    state: ['', [
+      Validators.required,
+      Validators.maxLength(100)
+    ]],
     postalCode: ['', [
       Validators.required,
       Validators.pattern(/^[0-9]{6}$/)
@@ -62,12 +86,53 @@ export class Checkout implements OnInit {
 
   submitAddress(): void {
     this.checkoutForm.markAllAsTouched();
+    this.checkoutError = '';
 
-    if (this.checkoutForm.invalid) {
+    if (this.checkoutForm.invalid || this.isSubmitting) {
       return;
     }
 
-    console.log('Delivery address:', this.checkoutForm.value);
-    alert('Delivery address form is valid!');
+    const formValue = this.checkoutForm.getRawValue();
+
+    const request: CheckoutRequest = {
+      addressLine1: formValue.addressLine1!.trim(),
+      addressLine2: formValue.addressLine2?.trim() || undefined,
+      city: formValue.city!.trim(),
+      state: formValue.state!.trim(),
+      postalCode: formValue.postalCode!.trim(),
+      country: formValue.country!.trim(),
+      paymentMethod: 'Card'
+    };
+
+    this.isSubmitting = true;
+
+    this.orderService.checkout(request).subscribe({
+      next: (response) => {
+        this.isSubmitting = false;
+
+        // Refresh the cart after successful checkout.
+        this.cartService.getCart().subscribe({
+          error: () => {
+            // The order has already been created.
+            // Cart refresh failure should not undo the order.
+          }
+        });
+
+        // Navigate using the actual order ID returned by the API.
+        this.router.navigate(['/order-confirmation'], {
+          queryParams: {
+            orderId: response.orderId
+          }
+        });
+      },
+      error: (error: HttpErrorResponse) => {
+        this.isSubmitting = false;
+
+        this.checkoutError =
+          error.error?.message ||
+          error.error?.title ||
+          'Unable to place your order. Please try again.';
+      }
+    });
   }
 }

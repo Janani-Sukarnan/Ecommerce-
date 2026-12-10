@@ -1,4 +1,5 @@
 
+
 export interface OrderHistory {
   orderId: number;
   orderNumber: string;
@@ -23,5 +24,25 @@ export interface OrderDetails extends OrderHistory {
   shippingState: string;
   shippingPostalCode: string;
   shippingCountry: string;
+  items: OrderItem[];
+}
+
+export interface CheckoutRequest {
+  addressLine1: string;
+  addressLine2?: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  paymentMethod: string;
+}
+
+export interface CheckoutResponse {
+  orderId: number;
+  orderNumber: string;
+  orderDate: string;
+  totalAmount: number;
+  orderStatus: string;
+  paymentStatus: string;
   items: OrderItem[];
 }

@@ -37,15 +37,7 @@ public class OrderService : IOrderService
                 "Customer account was not found.");
         }
 
-        var address = await _orderRepository.GetAddressByIdAsync(
-            request.AddressId,
-            customer.CustomerId);
-
-        if (address == null)
-        {
-            throw new InvalidOperationException(
-                "Invalid delivery address.");
-        }
+        
 
         var cart = await _orderRepository.GetCartByUserIdAsync(userId);
 
@@ -85,7 +77,24 @@ public class OrderService : IOrderService
 
             totalAmount += item.Product.Price * item.Quantity;
         }
+        var address = new Address
+        {
+            CustomerId = customer.CustomerId,
+            AddressLine1 = request.AddressLine1.Trim(),
+            AddressLine2 = request.AddressLine2?.Trim(),
+            City = request.City.Trim(),
+            State = request.State.Trim(),
+            PostalCode = request.PostalCode.Trim(),
+            Country = request.Country.Trim(),
+            IsDefault = false,
+            CreatedAt = DateTime.UtcNow
+        };
 
+        await _orderRepository.AddAddressAsync(address);
+
+        // Save the address first to generate its AddressId.
+        // This is still inside the checkout transaction.
+        await _orderRepository.SaveChangesAsync();
         var order = new Order
         {
             CustomerId = customer.CustomerId,

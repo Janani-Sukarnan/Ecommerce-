@@ -201,17 +201,6 @@ public class OrderServiceTests
             IsActive = true
         };
 
-        var address = new Address
-        {
-            AddressId = 5,
-            CustomerId = 1,
-            AddressLine1 = "123 Main Street",
-            City = "Chennai",
-            State = "Tamil Nadu",
-            PostalCode = "600001",
-            Country = "India"
-        };
-
         var laptop = new Product
         {
             ProductId = 1,
@@ -234,35 +223,41 @@ public class OrderServiceTests
         {
             UserId = 7,
             CartItems = new List<CartItem>
-        {
-            new()
             {
-                ProductId = 1,
-                Quantity = 2,
-                Product = laptop
-            },
-            new()
-            {
-                ProductId = 2,
-                Quantity = 3,
-                Product = mouse
+                new()
+                {
+                    ProductId = 1,
+                    Quantity = 2,
+                    Product = laptop
+                },
+                new()
+                {
+                    ProductId = 2,
+                    Quantity = 3,
+                    Product = mouse
+                }
             }
-        }
         };
+
+        Address? capturedAddress = null;
+        Order? capturedOrder = null;
 
         _repositoryMock
             .Setup(r => r.GetCustomerByEmailAsync("customer@test.com"))
             .ReturnsAsync(customer);
 
         _repositoryMock
-            .Setup(r => r.GetAddressByIdAsync(5, 1))
-            .ReturnsAsync(address);
-
-        _repositoryMock
             .Setup(r => r.GetCartByUserIdAsync(7))
             .ReturnsAsync(cart);
 
-        Order? capturedOrder = null;
+        _repositoryMock
+            .Setup(r => r.AddAddressAsync(It.IsAny<Address>()))
+            .Callback<Address>(address =>
+            {
+                capturedAddress = address;
+                address.AddressId = 5;
+            })
+            .Returns(Task.CompletedTask);
 
         _repositoryMock
             .Setup(r => r.AddOrderAsync(It.IsAny<Order>()))
@@ -279,7 +274,12 @@ public class OrderServiceTests
 
         var request = new ECommerceManagementSystem.API.DTOs.Order.CheckoutRequest
         {
-            AddressId = 5,
+            AddressLine1 = "123 Main Street",
+            AddressLine2 = "Near Bus Stand",
+            City = "Chennai",
+            State = "Tamil Nadu",
+            PostalCode = "600001",
+            Country = "India",
             PaymentMethod = "Card"
         };
 
@@ -288,30 +288,46 @@ public class OrderServiceTests
             "customer@test.com",
             request);
 
-        // Verify total calculation: (1000 * 2) + (25 * 3)
+        // Verify total calculation.
         Assert.Equal(2075m, result.TotalAmount);
 
-        // Verify order details
+        // Verify order details.
         Assert.Equal(42, result.OrderId);
         Assert.Equal("Confirmed", result.OrderStatus);
         Assert.Equal("Successful", result.PaymentStatus);
 
-        // Verify item price snapshots
+        // Verify the new delivery address.
+        Assert.NotNull(capturedAddress);
+        Assert.Equal(1, capturedAddress.CustomerId);
+        Assert.Equal(5, capturedAddress.AddressId);
+        Assert.Equal("123 Main Street", capturedAddress.AddressLine1);
+        Assert.Equal("Near Bus Stand", capturedAddress.AddressLine2);
+        Assert.Equal("Chennai", capturedAddress.City);
+        Assert.Equal("Tamil Nadu", capturedAddress.State);
+        Assert.Equal("600001", capturedAddress.PostalCode);
+        Assert.Equal("India", capturedAddress.Country);
+
+        // Verify item price snapshots.
         Assert.Equal(2, result.Items.Count);
         Assert.Equal(1000m, result.Items[0].UnitPrice);
         Assert.Equal(2000m, result.Items[0].SubTotal);
         Assert.Equal(25m, result.Items[1].UnitPrice);
         Assert.Equal(75m, result.Items[1].SubTotal);
 
-        // Verify inventory updates
+        // Verify inventory updates.
         Assert.Equal(8, laptop.StockQuantity);
         Assert.Equal(7, mouse.StockQuantity);
 
-        // Verify order was saved
+        // Verify order was saved.
         Assert.NotNull(capturedOrder);
         Assert.Equal(2075m, capturedOrder.TotalAmount);
+        Assert.Equal(5, capturedOrder.AddressId);
         Assert.Equal(2, capturedOrder.OrderItems.Count);
         Assert.Equal(2075m, capturedOrder.Payments.First().Amount);
+
+        _repositoryMock.Verify(
+            r => r.AddAddressAsync(It.IsAny<Address>()),
+            Times.Once);
 
         _repositoryMock.Verify(
             r => r.AddOrderAsync(It.IsAny<Order>()),
@@ -321,9 +337,10 @@ public class OrderServiceTests
             r => r.RemoveCartItemsAsync(cart),
             Times.Once);
 
+        // First save: address. Second save: order and checkout changes.
         _repositoryMock.Verify(
             r => r.SaveChangesAsync(),
-            Times.Once);
+            Times.Exactly(2));
 
         _transactionMock.Verify(
             t => t.CommitAsync(It.IsAny<CancellationToken>()),
@@ -339,8 +356,6 @@ public class OrderServiceTests
             Email = "customer@test.com"
         };
 
-        var address = new Address { AddressId = 5, CustomerId = 1 };
-
         var cart = new Cart
         {
             UserId = 7,
@@ -352,16 +367,16 @@ public class OrderServiceTests
             .ReturnsAsync(customer);
 
         _repositoryMock
-            .Setup(r => r.GetAddressByIdAsync(5, 1))
-            .ReturnsAsync(address);
-
-        _repositoryMock
             .Setup(r => r.GetCartByUserIdAsync(7))
             .ReturnsAsync(cart);
 
         var request = new ECommerceManagementSystem.API.DTOs.Order.CheckoutRequest
         {
-            AddressId = 5,
+            AddressLine1 = "123 Main Street",
+            City = "Chennai",
+            State = "Tamil Nadu",
+            PostalCode = "600001",
+            Country = "India",
             PaymentMethod = "Card"
         };
 
@@ -370,8 +385,14 @@ public class OrderServiceTests
 
         Assert.Equal("Your cart is empty.", exception.Message);
 
-        _repositoryMock.Verify(r => r.AddOrderAsync(It.IsAny<Order>()), Times.Never);
-        _repositoryMock.Verify(r => r.SaveChangesAsync(), Times.Never);
+        _repositoryMock.Verify(
+            r => r.AddAddressAsync(It.IsAny<Address>()), Times.Never);
+
+        _repositoryMock.Verify(
+            r => r.AddOrderAsync(It.IsAny<Order>()), Times.Never);
+
+        _repositoryMock.Verify(
+            r => r.SaveChangesAsync(), Times.Never);
     }
 
     [Theory]
@@ -384,8 +405,6 @@ public class OrderServiceTests
             CustomerId = 1,
             Email = "customer@test.com"
         };
-
-        var address = new Address { AddressId = 5, CustomerId = 1 };
 
         var product = new Product
         {
@@ -400,14 +419,14 @@ public class OrderServiceTests
         {
             UserId = 7,
             CartItems = new List<CartItem>
-        {
-            new()
             {
-                ProductId = 1,
-                Quantity = quantity,
-                Product = product
+                new()
+                {
+                    ProductId = 1,
+                    Quantity = quantity,
+                    Product = product
+                }
             }
-        }
         };
 
         _repositoryMock
@@ -415,16 +434,16 @@ public class OrderServiceTests
             .ReturnsAsync(customer);
 
         _repositoryMock
-            .Setup(r => r.GetAddressByIdAsync(5, 1))
-            .ReturnsAsync(address);
-
-        _repositoryMock
             .Setup(r => r.GetCartByUserIdAsync(7))
             .ReturnsAsync(cart);
 
         var request = new ECommerceManagementSystem.API.DTOs.Order.CheckoutRequest
         {
-            AddressId = 5,
+            AddressLine1 = "123 Main Street",
+            City = "Chennai",
+            State = "Tamil Nadu",
+            PostalCode = "600001",
+            Country = "India",
             PaymentMethod = "Card"
         };
 
@@ -433,8 +452,14 @@ public class OrderServiceTests
 
         Assert.Equal("Cart contains an invalid quantity.", exception.Message);
 
-        _repositoryMock.Verify(r => r.AddOrderAsync(It.IsAny<Order>()), Times.Never);
-        _repositoryMock.Verify(r => r.SaveChangesAsync(), Times.Never);
+        _repositoryMock.Verify(
+            r => r.AddAddressAsync(It.IsAny<Address>()), Times.Never);
+
+        _repositoryMock.Verify(
+            r => r.AddOrderAsync(It.IsAny<Order>()), Times.Never);
+
+        _repositoryMock.Verify(
+            r => r.SaveChangesAsync(), Times.Never);
     }
 
     [Fact]
@@ -445,8 +470,6 @@ public class OrderServiceTests
             CustomerId = 1,
             Email = "customer@test.com"
         };
-
-        var address = new Address { AddressId = 5, CustomerId = 1 };
 
         var product = new Product
         {
@@ -461,14 +484,14 @@ public class OrderServiceTests
         {
             UserId = 7,
             CartItems = new List<CartItem>
-        {
-            new()
             {
-                ProductId = 1,
-                Quantity = 5,
-                Product = product
+                new()
+                {
+                    ProductId = 1,
+                    Quantity = 5,
+                    Product = product
+                }
             }
-        }
         };
 
         _repositoryMock
@@ -476,16 +499,16 @@ public class OrderServiceTests
             .ReturnsAsync(customer);
 
         _repositoryMock
-            .Setup(r => r.GetAddressByIdAsync(5, 1))
-            .ReturnsAsync(address);
-
-        _repositoryMock
             .Setup(r => r.GetCartByUserIdAsync(7))
             .ReturnsAsync(cart);
 
         var request = new ECommerceManagementSystem.API.DTOs.Order.CheckoutRequest
         {
-            AddressId = 5,
+            AddressLine1 = "123 Main Street",
+            City = "Chennai",
+            State = "Tamil Nadu",
+            PostalCode = "600001",
+            Country = "India",
             PaymentMethod = "Card"
         };
 
@@ -496,8 +519,14 @@ public class OrderServiceTests
 
         Assert.Equal(2, product.StockQuantity);
 
-        _repositoryMock.Verify(r => r.AddOrderAsync(It.IsAny<Order>()), Times.Never);
-        _repositoryMock.Verify(r => r.SaveChangesAsync(), Times.Never);
+        _repositoryMock.Verify(
+            r => r.AddAddressAsync(It.IsAny<Address>()), Times.Never);
+
+        _repositoryMock.Verify(
+            r => r.AddOrderAsync(It.IsAny<Order>()), Times.Never);
+
+        _repositoryMock.Verify(
+            r => r.SaveChangesAsync(), Times.Never);
     }
 
     [Fact]
@@ -507,12 +536,6 @@ public class OrderServiceTests
         {
             CustomerId = 1,
             Email = "customer@test.com"
-        };
-
-        var address = new Address
-        {
-            AddressId = 5,
-            CustomerId = 1
         };
 
         var product = new Product
@@ -528,14 +551,14 @@ public class OrderServiceTests
         {
             UserId = 7,
             CartItems = new List<CartItem>
-        {
-            new()
             {
-                ProductId = 1,
-                Quantity = 2,
-                Product = product
+                new()
+                {
+                    ProductId = 1,
+                    Quantity = 2,
+                    Product = product
+                }
             }
-        }
         };
 
         _repositoryMock
@@ -543,12 +566,13 @@ public class OrderServiceTests
             .ReturnsAsync(customer);
 
         _repositoryMock
-            .Setup(r => r.GetAddressByIdAsync(5, 1))
-            .ReturnsAsync(address);
-
-        _repositoryMock
             .Setup(r => r.GetCartByUserIdAsync(7))
             .ReturnsAsync(cart);
+
+        _repositoryMock
+            .Setup(r => r.AddAddressAsync(It.IsAny<Address>()))
+            .Callback<Address>(address => address.AddressId = 5)
+            .Returns(Task.CompletedTask);
 
         _repositoryMock
             .Setup(r => r.AddOrderAsync(It.IsAny<Order>()))
@@ -558,13 +582,19 @@ public class OrderServiceTests
             .Setup(r => r.RemoveCartItemsAsync(cart))
             .Returns(Task.CompletedTask);
 
+        // Address save succeeds; the subsequent order save fails.
         _repositoryMock
-            .Setup(r => r.SaveChangesAsync())
+            .SetupSequence(r => r.SaveChangesAsync())
+            .Returns(Task.CompletedTask)
             .ThrowsAsync(new Exception("Simulated database failure"));
 
         var request = new ECommerceManagementSystem.API.DTOs.Order.CheckoutRequest
         {
-            AddressId = 5,
+            AddressLine1 = "123 Main Street",
+            City = "Chennai",
+            State = "Tamil Nadu",
+            PostalCode = "600001",
+            Country = "India",
             PaymentMethod = "Card"
         };
 
@@ -594,24 +624,24 @@ public class OrderServiceTests
         };
 
         var orders = new List<Order>
-    {
-        new()
         {
-            OrderId = 10,
-            OrderNumber = "ORD-001",
-            OrderDate = DateTime.UtcNow,
-            TotalAmount = 2075m,
-            OrderStatus = "Confirmed"
-        },
-        new()
-        {
-            OrderId = 11,
-            OrderNumber = "ORD-002",
-            OrderDate = DateTime.UtcNow,
-            TotalAmount = 500m,
-            OrderStatus = "Delivered"
-        }
-    };
+            new()
+            {
+                OrderId = 10,
+                OrderNumber = "ORD-001",
+                OrderDate = DateTime.UtcNow,
+                TotalAmount = 2075m,
+                OrderStatus = "Confirmed"
+            },
+            new()
+            {
+                OrderId = 11,
+                OrderNumber = "ORD-002",
+                OrderDate = DateTime.UtcNow,
+                TotalAmount = 500m,
+                OrderStatus = "Delivered"
+            }
+        };
 
         _repositoryMock
             .Setup(r => r.GetCustomerByEmailAsync("customer@test.com"))
@@ -661,31 +691,31 @@ public class OrderServiceTests
             ShippingPostalCode = "600001",
             ShippingCountry = "India",
             OrderItems = new List<OrderItem>
-        {
-            new()
             {
-                ProductId = 1,
-                ProductName = "Laptop",
-                Quantity = 2,
-                UnitPrice = 1000m,
-                SubTotal = 2000m
+                new()
+                {
+                    ProductId = 1,
+                    ProductName = "Laptop",
+                    Quantity = 2,
+                    UnitPrice = 1000m,
+                    SubTotal = 2000m
+                },
+                new()
+                {
+                    ProductId = 2,
+                    ProductName = "Mouse",
+                    Quantity = 3,
+                    UnitPrice = 25m,
+                    SubTotal = 75m
+                }
             },
-            new()
-            {
-                ProductId = 2,
-                ProductName = "Mouse",
-                Quantity = 3,
-                UnitPrice = 25m,
-                SubTotal = 75m
-            }
-        },
             Payments = new List<Payment>
-        {
-            new()
             {
-                PaymentStatus = "Successful"
+                new()
+                {
+                    PaymentStatus = "Successful"
+                }
             }
-        }
         };
 
         _repositoryMock
@@ -744,10 +774,8 @@ public class OrderServiceTests
 
         Assert.Null(result);
 
-        // Verify the ownership-filtered repository method was used.
         _repositoryMock.Verify(
             r => r.GetOrderDetailsAsync(10, 1),
             Times.Once);
     }
-
 }

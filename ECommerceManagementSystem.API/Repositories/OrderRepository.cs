@@ -34,6 +34,10 @@ public class OrderRepository : IOrderRepository
                 a.AddressId == addressId &&
                 a.CustomerId == customerId);
     }
+    public async Task AddAddressAsync(Address address)
+    {
+        await _context.Addresses.AddAsync(address);
+    }
 
     public async Task<Cart?> GetCartByUserIdAsync(int userId)
     {

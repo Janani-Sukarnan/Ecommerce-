@@ -1,37 +1,56 @@
 
 <div class="confirmation-container">
-  <div class="success-icon">✓</div>
 
-  <h2>Order Confirmed!</h2>
+  @if (isLoading) {
+    <p>Loading order confirmation...</p>
+  } @else if (error) {
+    <p class="error">{{ error }}</p>
+    <a routerLink="/orders">View Order History</a>
+  } @else if (order) {
+    <div class="success-icon">✓</div>
 
-  <p class="confirmation-message">
-    Thank you for shopping with us.
-    Your order has been received.
-  </p>
+    <h2>Order Confirmed!</h2>
 
-  <div class="order-details">
-    <p>
-      <strong>Order Number:</strong>
-      {{ orderNumber }}
+    <p class="confirmation-message">
+      Thank you for shopping with us.
+      Your order has been received.
     </p>
 
-    <p>
-      <strong>Order Status:</strong>
-      <span class="status">{{ orderStatus }}</span>
+    <div class="order-details">
+      <p>
+        <strong>Order Number:</strong>
+        {{ order.orderNumber }}
+      </p>
+
+      <p>
+        <strong>Order Status:</strong>
+        <span class="status">{{ order.orderStatus }}</span>
+      </p>
+
+      <p>
+        <strong>Payment Status:</strong>
+        {{ order.paymentStatus }}
+      </p>
+
+      <p>
+        <strong>Total Amount:</strong>
+        ₹{{ order.totalAmount }}
+      </p>
+    </div>
+
+    <p class="info-message">
+      You can view your order details in Order History.
     </p>
-  </div>
 
-  <p class="info-message">
-    You can view your order details in Order History.
-  </p>
+    <div class="actions">
+      <a routerLink="/orders" class="primary-button">
+        View Order History
+      </a>
 
-  <div class="actions">
-    <a routerLink="/orders" class="primary-button">
-      View Order History
-    </a>
+      <a routerLink="/" class="secondary-button">
+        Continue Shopping
+      </a>
+    </div>
+  }
 
-    <a routerLink="/" class="secondary-button">
-      Continue Shopping
-    </a>
-  </div>
 </div>

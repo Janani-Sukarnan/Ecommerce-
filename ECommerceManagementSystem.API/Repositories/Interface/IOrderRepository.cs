@@ -10,7 +10,7 @@ public interface IOrderRepository
     Task<Address?> GetAddressByIdAsync(
         int addressId,
         int customerId);
-
+    Task AddAddressAsync(Address address);
     Task<Cart?> GetCartByUserIdAsync(int userId);
 
     Task AddOrderAsync(Order order);
@@ -25,4 +25,5 @@ public interface IOrderRepository
     Task<Order?> GetOrderDetailsAsync(int orderId, int customerId);
     Task<Order?> GetOrderForCancellationAsync(int orderId, int customerId);
     Task<Order?> GetOrderForStatusUpdateAsync(int orderId);
+
 }
