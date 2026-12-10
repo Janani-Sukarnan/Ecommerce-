@@ -9,7 +9,9 @@ import { Login } from './pages/login/login';
 import { Cart } from './pages/cart/cart';
 import { authGuard } from './guards/auth-guard';
 import { roleGuard } from './guards/role-guard';
-
+import { Checkout } from './pages/checkout/checkout';
+import { OrderConfirmation } from './pages/order-confirmation/order-confirmation';
+import { OrderHistoryComponent } from './pages/order-history/order-history';
 export const routes: Routes = [
   {
     path: '',
@@ -32,6 +34,24 @@ export const routes: Routes = [
   {
   path: 'cart',
   component: Cart,
+  canActivate: [authGuard, roleGuard],
+  data: { roles: ['Customer'] }
+},
+{
+  path: 'checkout',
+  component: Checkout,
+  canActivate: [authGuard, roleGuard],
+  data: { roles: ['Customer'] }
+},
+{
+  path: 'order-confirmation',
+  component: OrderConfirmation,
+  canActivate: [authGuard, roleGuard],
+  data: { roles: ['Customer'] }
+},
+{
+  path: 'orders',
+  component: OrderHistoryComponent,
   canActivate: [authGuard, roleGuard],
   data: { roles: ['Customer'] }
 },

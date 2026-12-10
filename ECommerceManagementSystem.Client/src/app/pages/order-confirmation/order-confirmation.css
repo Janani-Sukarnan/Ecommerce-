@@ -1,0 +1,72 @@
+
+.confirmation-container {
+  max-width: 600px;
+  margin: 50px auto;
+  padding: 35px;
+  text-align: center;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font-family: Arial, sans-serif;
+}
+
+.success-icon {
+  width: 65px;
+  height: 65px;
+  margin: 0 auto 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #16a34a;
+  font-size: 38px;
+  font-weight: bold;
+}
+
+.confirmation-container h2 {
+  color: #15803d;
+}
+
+.confirmation-message,
+.info-message {
+  color: #64748b;
+  line-height: 1.6;
+}
+
+.order-details {
+  margin: 25px 0;
+  padding: 15px;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+
+.status {
+  color: #d97706;
+  font-weight: bold;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.primary-button,
+.secondary-button {
+  padding: 12px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.primary-button {
+  background: #2563eb;
+  color: white;
+}
+
+.secondary-button {
+  border: 1px solid #cbd5e1;
+  color: #334155;
+}

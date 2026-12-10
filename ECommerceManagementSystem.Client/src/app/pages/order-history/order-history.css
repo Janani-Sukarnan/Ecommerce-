@@ -1,0 +1,157 @@
+
+.orders-container {
+  max-width: 1000px;
+  margin: 40px auto;
+  padding: 20px;
+}
+
+.page-header {
+  margin-bottom: 30px;
+}
+
+.page-header h2 {
+  font-size: 28px;
+  margin-bottom: 8px;
+  color: #222;
+}
+
+.page-header p {
+  color: #666;
+}
+
+.orders-list {
+  display: grid;
+  gap: 20px;
+}
+
+.order-card {
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  padding: 22px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 15px;
+}
+
+.order-header h3 {
+  margin: 0 0 6px;
+  color: #333;
+}
+
+.order-header p {
+  margin: 0;
+  color: #777;
+  font-size: 14px;
+}
+
+.order-status {
+  padding: 7px 13px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #eee;
+}
+
+.status-pending {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.status-completed {
+  background: #d4edda;
+  color: #155724;
+}
+
+.status-cancelled {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.order-info {
+  display: flex;
+  gap: 60px;
+  padding: 20px 0;
+}
+
+.order-info div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.order-info small {
+  color: #777;
+}
+
+.order-info strong {
+  color: #333;
+  font-size: 16px;
+}
+
+.order-actions {
+  border-top: 1px solid #eee;
+  padding-top: 15px;
+  text-align: right;
+}
+
+.order-actions a,
+.empty-orders a {
+  display: inline-block;
+  background: #2563eb;
+  color: white;
+  text-decoration: none;
+  padding: 10px 18px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.order-actions a:hover,
+.empty-orders a:hover {
+  background: #1d4ed8;
+}
+
+.message,
+.empty-orders,
+.error-message {
+  text-align: center;
+  padding: 35px 20px;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  color: #555;
+}
+
+.empty-orders h3 {
+  color: #333;
+}
+
+.error-message {
+  color: #b91c1c;
+}
+
+.error-message button {
+  display: block;
+  margin: 15px auto 0;
+  padding: 9px 18px;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .order-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .order-info {
+    gap: 30px;
+    flex-wrap: wrap;
+  }
+}

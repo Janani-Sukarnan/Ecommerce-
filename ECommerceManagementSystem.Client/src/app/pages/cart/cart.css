@@ -114,3 +114,17 @@ small {
 .loading {
   padding: 20px;
 }
+.checkout-button {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 12px 22px;
+  background: #2563eb;
+  color: white;
+  text-decoration: none;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.checkout-button:hover {
+  background: #1d4ed8;
+}
