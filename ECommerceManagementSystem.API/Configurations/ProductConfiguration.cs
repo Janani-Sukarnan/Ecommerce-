@@ -45,7 +45,10 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.CreatedAt)
             .HasDefaultValueSql("SYSUTCDATETIME()");
 
-        builder.HasIndex(p => p.CategoryId);
+        // Support product sorting by name and price.
+        builder.HasIndex(p => p.ProductName);
+
+        builder.HasIndex(p => p.Price);
 
         builder.HasOne(p => p.Category)
             .WithMany(c => c.Products)

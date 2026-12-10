@@ -498,6 +498,10 @@ namespace ECommerceManagementSystem.API.Migrations
 
                     b.HasIndex("CategoryId");
 
+                    b.HasIndex("Price");
+
+                    b.HasIndex("ProductName");
+
                     b.HasIndex("SKU")
                         .IsUnique();
 
