@@ -87,4 +87,23 @@ public class OrderRepository : IOrderRepository
                 o.CustomerId == customerId)
             .FirstOrDefaultAsync();
     }
+    public async Task<Order?> GetOrderForCancellationAsync(
+    int orderId,
+    int customerId)
+    {
+        return await _context.Orders
+            .Include(o => o.OrderItems)
+                .ThenInclude(i => i.Product)
+            .Include(o => o.Payments)
+            .Include(o => o.StatusHistory)
+            .FirstOrDefaultAsync(o =>
+                o.OrderId == orderId &&
+                o.CustomerId == customerId);
+    }
+    public async Task<Order?> GetOrderForStatusUpdateAsync(int orderId)
+    {
+        return await _context.Orders
+            .Include(o => o.StatusHistory)
+            .FirstOrDefaultAsync(o => o.OrderId == orderId);
+    }
 }

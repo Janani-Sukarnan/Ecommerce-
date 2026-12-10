@@ -247,4 +247,111 @@ public class OrderService : IOrderService
             }).ToList()
         };
     }
+    public async Task CancelOrderAsync(
+    int userId,
+    string email,
+    int orderId)
+    {
+        if (userId <= 0 || string.IsNullOrWhiteSpace(email))
+            throw new InvalidOperationException("Invalid authenticated user.");
+
+        await using var transaction =
+            await _orderRepository.BeginTransactionAsync();
+
+        var customer = await _orderRepository.GetCustomerByEmailAsync(email);
+
+        if (customer == null)
+            throw new InvalidOperationException("Customer not found.");
+
+        var order = await _orderRepository.GetOrderForCancellationAsync(
+            orderId,
+            customer.CustomerId);
+
+        if (order == null)
+            throw new KeyNotFoundException("Order not found.");
+
+        if (order.OrderStatus != "Pending" &&
+            order.OrderStatus != "Confirmed")
+        {
+            throw new InvalidOperationException(
+                "This order can no longer be cancelled.");
+        }
+
+        // Restore inventory.
+        foreach (var item in order.OrderItems)
+        {
+            item.Product.StockQuantity += item.Quantity;
+        }
+
+        var previousStatus = order.OrderStatus;
+        order.OrderStatus = "Cancelled";
+
+        // Update simulated payment status.
+        foreach (var payment in order.Payments)
+        {
+            if (payment.PaymentStatus == "Successful")
+                payment.PaymentStatus = "Refunded";
+        }
+
+        order.StatusHistory.Add(new OrderStatusHistory
+        {
+            PreviousStatus = previousStatus,
+            NewStatus = "Cancelled",
+            ChangedAt = DateTime.UtcNow,
+            Remarks = "Order cancelled by customer."
+        });
+
+        await _orderRepository.SaveChangesAsync();
+        await transaction.CommitAsync();
+    }
+    public async Task UpdateOrderStatusAsync(
+    int orderId,
+    string newStatus)
+    {
+        var allowedStatuses = new[]
+        {
+        "Processing",
+        "Shipped",
+        "Delivered"
+    };
+
+        if (!allowedStatuses.Contains(newStatus))
+            throw new InvalidOperationException("Invalid order status.");
+
+        await using var transaction =
+            await _orderRepository.BeginTransactionAsync();
+
+        var order = await _orderRepository.GetOrderForStatusUpdateAsync(orderId);
+
+        if (order == null)
+            throw new KeyNotFoundException("Order not found.");
+
+        var validTransitions = new Dictionary<string, string[]>
+        {
+            ["Confirmed"] = new[] { "Processing" },
+            ["Processing"] = new[] { "Shipped" },
+            ["Shipped"] = new[] { "Delivered" }
+        };
+
+        if (!validTransitions.TryGetValue(order.OrderStatus, out var nextStatuses) ||
+            !nextStatuses.Contains(newStatus))
+        {
+            throw new InvalidOperationException(
+                $"Cannot change order status from {order.OrderStatus} to {newStatus}.");
+        }
+
+        var previousStatus = order.OrderStatus;
+        order.OrderStatus = newStatus;
+
+        order.StatusHistory.Add(new OrderStatusHistory
+        {
+            PreviousStatus = previousStatus,
+            NewStatus = newStatus,
+            ChangedAt = DateTime.UtcNow,
+            Remarks = "Order status updated by administrator."
+        });
+
+        await _orderRepository.SaveChangesAsync();
+        await transaction.CommitAsync();
+    }
 }

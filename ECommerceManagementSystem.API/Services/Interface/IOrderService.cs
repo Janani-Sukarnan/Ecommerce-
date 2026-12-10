@@ -16,4 +16,6 @@ public interface IOrderService
         int userId,
         string email,
         int orderId);
+    Task CancelOrderAsync(int userId, string email, int orderId);
+    Task UpdateOrderStatusAsync(int orderId, string newStatus);
 }

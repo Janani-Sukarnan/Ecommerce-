@@ -23,4 +23,6 @@ public interface IOrderRepository
     Task<List<Order>> GetOrderHistoryAsync(int customerId);
 
     Task<Order?> GetOrderDetailsAsync(int orderId, int customerId);
+    Task<Order?> GetOrderForCancellationAsync(int orderId, int customerId);
+    Task<Order?> GetOrderForStatusUpdateAsync(int orderId);
 }

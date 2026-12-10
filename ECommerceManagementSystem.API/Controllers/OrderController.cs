@@ -103,4 +103,60 @@ public class OrderController : ControllerBase
             return Unauthorized(new { message = ex.Message });
         }
     }
+    [HttpPost("{orderId:int}/cancel")]
+    public async Task<IActionResult> CancelOrder(int orderId)
+    {
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var email = User.FindFirstValue(ClaimTypes.Email);
+
+        if (!int.TryParse(userIdValue, out var userId) ||
+            string.IsNullOrWhiteSpace(email))
+        {
+            return Unauthorized(new { message = "Invalid user identity." });
+        }
+
+        try
+        {
+            await _orderService.CancelOrderAsync(userId, email, orderId);
+
+            return Ok(new
+            {
+                message = "Order cancelled successfully."
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+    [Authorize(Roles = "Admin")]
+    [HttpPut("{orderId:int}/status")]
+    public async Task<IActionResult> UpdateOrderStatus(
+    int orderId,
+    [FromBody] UpdateOrderStatusRequest request)
+    {
+        try
+        {
+            await _orderService.UpdateOrderStatusAsync(
+                orderId,
+                request.OrderStatus);
+
+            return Ok(new
+            {
+                message = "Order status updated successfully."
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
 }
