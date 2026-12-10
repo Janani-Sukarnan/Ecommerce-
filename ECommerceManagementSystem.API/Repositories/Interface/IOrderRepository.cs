@@ -20,4 +20,7 @@ public interface IOrderRepository
     Task<IDbContextTransaction> BeginTransactionAsync();
 
     Task SaveChangesAsync();
+    Task<List<Order>> GetOrderHistoryAsync(int customerId);
+
+    Task<Order?> GetOrderDetailsAsync(int orderId, int customerId);
 }

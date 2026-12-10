@@ -53,4 +53,54 @@ public class OrderController : ControllerBase
             });
         }
     }
+    [HttpGet]
+    public async Task<IActionResult> GetOrderHistory()
+    {
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var email = User.FindFirstValue(ClaimTypes.Email);
+
+        if (!int.TryParse(userIdValue, out var userId) ||
+            string.IsNullOrWhiteSpace(email))
+        {
+            return Unauthorized(new { message = "Invalid user identity." });
+        }
+
+        try
+        {
+            var orders = await _orderService.GetOrderHistoryAsync(userId, email);
+            return Ok(orders);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+    }
+
+    [HttpGet("{orderId:int}")]
+    public async Task<IActionResult> GetOrderDetails(int orderId)
+    {
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var email = User.FindFirstValue(ClaimTypes.Email);
+
+        if (!int.TryParse(userIdValue, out var userId) ||
+            string.IsNullOrWhiteSpace(email))
+        {
+            return Unauthorized(new { message = "Invalid user identity." });
+        }
+
+        try
+        {
+            var order = await _orderService.GetOrderDetailsAsync(
+                userId, email, orderId);
+
+            if (order == null)
+                return NotFound(new { message = "Order not found." });
+
+            return Ok(order);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+    }
 }

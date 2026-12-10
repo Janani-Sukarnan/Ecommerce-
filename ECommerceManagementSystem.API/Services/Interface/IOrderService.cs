@@ -8,4 +8,12 @@ public interface IOrderService
         int userId,
         string email,
         CheckoutRequest request);
+    Task<List<OrderHistoryResponse>> GetOrderHistoryAsync(
+    int userId,
+    string email);
+
+    Task<OrderDetailsResponse?> GetOrderDetailsAsync(
+        int userId,
+        string email,
+        int orderId);
 }

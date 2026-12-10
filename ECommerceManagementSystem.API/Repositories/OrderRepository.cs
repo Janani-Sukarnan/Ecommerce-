@@ -65,4 +65,26 @@ public class OrderRepository : IOrderRepository
     {
         await _context.SaveChangesAsync();
     }
+    public async Task<List<Order>> GetOrderHistoryAsync(int customerId)
+    {
+        return await _context.Orders
+            .AsNoTracking()
+            .Where(o => o.CustomerId == customerId)
+            .OrderByDescending(o => o.OrderDate)
+            .ToListAsync();
+    }
+
+    public async Task<Order?> GetOrderDetailsAsync(
+        int orderId,
+        int customerId)
+    {
+        return await _context.Orders
+            .AsNoTracking()
+            .Include(o => o.OrderItems)
+            .Include(o => o.Payments)
+            .Where(o =>
+                o.OrderId == orderId &&
+                o.CustomerId == customerId)
+            .FirstOrDefaultAsync();
+    }
 }

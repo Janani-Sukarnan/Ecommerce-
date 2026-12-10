@@ -183,4 +183,68 @@ public class OrderService : IOrderService
                 }).ToList()
         };
     }
+    public async Task<List<OrderHistoryResponse>> GetOrderHistoryAsync(
+    int userId,
+    string email)
+    {
+        var customer = await _orderRepository.GetCustomerByEmailAsync(email);
+
+        if (customer == null)
+            throw new InvalidOperationException("Customer not found.");
+
+        var orders = await _orderRepository.GetOrderHistoryAsync(customer.CustomerId);
+
+        return orders.Select(o => new OrderHistoryResponse
+        {
+            OrderId = o.OrderId,
+            OrderNumber = o.OrderNumber,
+            OrderDate = o.OrderDate,
+            TotalAmount = o.TotalAmount,
+            OrderStatus = o.OrderStatus
+        }).ToList();
+    }
+
+    public async Task<OrderDetailsResponse?> GetOrderDetailsAsync(
+        int userId,
+        string email,
+        int orderId)
+    {
+        var customer = await _orderRepository.GetCustomerByEmailAsync(email);
+
+        if (customer == null)
+            throw new InvalidOperationException("Customer not found.");
+
+        var order = await _orderRepository.GetOrderDetailsAsync(
+            orderId,
+            customer.CustomerId);
+
+        if (order == null)
+            return null;
+
+        return new OrderDetailsResponse
+        {
+            OrderId = order.OrderId,
+            OrderNumber = order.OrderNumber,
+            OrderDate = order.OrderDate,
+            TotalAmount = order.TotalAmount,
+            OrderStatus = order.OrderStatus,
+            PaymentStatus = order.Payments
+                .Select(p => p.PaymentStatus)
+                .FirstOrDefault() ?? "NotRequired",
+            ShippingAddressLine1 = order.ShippingAddressLine1,
+            ShippingAddressLine2 = order.ShippingAddressLine2,
+            ShippingCity = order.ShippingCity,
+            ShippingState = order.ShippingState,
+            ShippingPostalCode = order.ShippingPostalCode,
+            ShippingCountry = order.ShippingCountry,
+            Items = order.OrderItems.Select(i => new OrderItemResponse
+            {
+                ProductId = i.ProductId,
+                ProductName = i.ProductName,
+                Quantity = i.Quantity,
+                UnitPrice = i.UnitPrice,
+                SubTotal = i.SubTotal
+            }).ToList()
+        };
+    }
 }
