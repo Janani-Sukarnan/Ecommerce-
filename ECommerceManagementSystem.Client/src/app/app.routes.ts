@@ -12,6 +12,7 @@ import { roleGuard } from './guards/role-guard';
 import { Checkout } from './pages/checkout/checkout';
 import { OrderConfirmation } from './pages/order-confirmation/order-confirmation';
 import { OrderHistoryComponent } from './pages/order-history/order-history';
+import { OrderDetailsComponent } from './pages/order-details/order-details';
 export const routes: Routes = [
   {
     path: '',
@@ -46,6 +47,12 @@ export const routes: Routes = [
 {
   path: 'order-confirmation',
   component: OrderConfirmation,
+  canActivate: [authGuard, roleGuard],
+  data: { roles: ['Customer'] }
+},
+{
+  path: 'orders/:orderId',
+  component: OrderDetailsComponent,
   canActivate: [authGuard, roleGuard],
   data: { roles: ['Customer'] }
 },

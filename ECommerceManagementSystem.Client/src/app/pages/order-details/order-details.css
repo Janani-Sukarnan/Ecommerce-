@@ -1,0 +1,134 @@
+
+.details-container {
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 20px;
+}
+
+.back-link {
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.page-header {
+  margin: 25px 0;
+}
+
+.page-header h2 {
+  color: #222;
+  margin-bottom: 8px;
+}
+
+.page-header p {
+  color: #666;
+}
+
+.details-card {
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  padding: 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.details-card h3 {
+  margin-top: 0;
+  margin-bottom: 20px;
+  color: #333;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 22px;
+}
+
+.info-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.info-grid small,
+.item-row small {
+  color: #777;
+}
+
+.info-grid strong {
+  color: #333;
+}
+
+.items-list {
+  display: grid;
+  gap: 15px;
+}
+
+.item-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 15px;
+}
+
+.item-row p {
+  margin: 7px 0;
+  color: #555;
+}
+
+.grand-total {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+  font-size: 18px;
+}
+
+.cancel-section {
+  text-align: right;
+  margin-top: 20px;
+}
+
+.cancel-button {
+  background: #dc2626;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 12px 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cancel-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.message,
+.error-message,
+.success-message {
+  padding: 15px;
+  border-radius: 7px;
+  margin: 15px 0;
+}
+
+.error-message {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.success-message {
+  color: #166534;
+  background: #dcfce7;
+}
+
+@media (max-width: 600px) {
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .item-row {
+    flex-direction: column;
+  }
+}

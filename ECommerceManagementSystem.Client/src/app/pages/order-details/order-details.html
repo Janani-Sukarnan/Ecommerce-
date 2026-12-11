@@ -1,0 +1,105 @@
+
+<section class="details-container">
+  <a routerLink="/orders" class="back-link">← Back to My Orders</a>
+
+  @if (isLoading) {
+    <p class="message">Loading order details...</p>
+  } @else if (errorMessage && !order) {
+    <p class="error-message">{{ errorMessage }}</p>
+  } @else if (order) {
+    <div class="page-header">
+      <h2>Order Details</h2>
+      <p>{{ order.orderNumber }}</p>
+    </div>
+
+    @if (actionMessage) {
+      <p class="success-message">{{ actionMessage }}</p>
+    }
+
+    @if (errorMessage) {
+      <p class="error-message">{{ errorMessage }}</p>
+    }
+
+    <article class="details-card">
+      <h3>Order Information</h3>
+
+      <div class="info-grid">
+        <div>
+          <small>Order Number</small>
+          <strong>{{ order.orderNumber }}</strong>
+        </div>
+        <div>
+          <small>Order Date</small>
+          <strong>{{ order.orderDate | date:'medium' }}</strong>
+        </div>
+        <div>
+          <small>Order Status</small>
+          <strong>{{ order.orderStatus }}</strong>
+        </div>
+        <div>
+          <small>Payment Status</small>
+          <strong>{{ order.paymentStatus }}</strong>
+        </div>
+        <div>
+          <small>Total Amount</small>
+          <strong>₹{{ order.totalAmount | number:'1.2-2' }}</strong>
+        </div>
+        <div>
+          <small>Order ID</small>
+          <strong>#{{ order.orderId }}</strong>
+        </div>
+      </div>
+    </article>
+
+    <article class="details-card">
+      <h3>Delivery Address</h3>
+      <p>{{ order.shippingAddressLine1 }}</p>
+      @if (order.shippingAddressLine2) {
+        <p>{{ order.shippingAddressLine2 }}</p>
+      }
+      <p>
+        {{ order.shippingCity }}, {{ order.shippingState }}
+        - {{ order.shippingPostalCode }}
+      </p>
+      <p>{{ order.shippingCountry }}</p>
+    </article>
+
+    <article class="details-card">
+      <h3>Items Ordered</h3>
+
+      <div class="items-list">
+        @for (item of order.items; track item.productId) {
+          <div class="item-row">
+            <div>
+              <strong>{{ item.productName }}</strong>
+              <p>Quantity: {{ item.quantity }}</p>
+              <small>
+                Unit Price: ₹{{ item.unitPrice | number:'1.2-2' }}
+              </small>
+            </div>
+            <strong>
+              ₹{{ item.subTotal | number:'1.2-2' }}
+            </strong>
+          </div>
+        }
+      </div>
+
+      <div class="grand-total">
+        <span>Order Total</span>
+        <strong>₹{{ order.totalAmount | number:'1.2-2' }}</strong>
+      </div>
+    </article>
+
+    @if (canCancel) {
+      <div class="cancel-section">
+        <button
+          type="button"
+          class="cancel-button"
+          [disabled]="isCancelling"
+          (click)="cancelOrder()">
+          {{ isCancelling ? 'Cancelling...' : 'Cancel Order' }}
+        </button>
+      </div>
+    }
+  }
+</section>
