@@ -1,5 +1,5 @@
 
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { OrderService } from '../../services/order';
 import { OrderDetails } from '../../models/order';
@@ -14,6 +14,7 @@ import { OrderDetails } from '../../models/order';
 export class OrderConfirmation implements OnInit {
   private route = inject(ActivatedRoute);
   private orderService = inject(OrderService);
+  private cdr = inject(ChangeDetectorRef);
 
   order: OrderDetails | null = null;
   error = '';
@@ -24,20 +25,29 @@ export class OrderConfirmation implements OnInit {
       this.route.snapshot.queryParamMap.get('orderId')
     );
 
+    console.log('Order ID:', orderId);
+
     if (!orderId || !Number.isInteger(orderId)) {
       this.error = 'Order information is unavailable.';
       this.isLoading = false;
+      this.cdr.detectChanges();
       return;
     }
 
     this.orderService.getOrderDetails(orderId).subscribe({
-      next: (order) => {
-        this.order = order;
+      next: (response) => {
+        console.log('Order details received:', response);
+
+        this.order = response;
         this.isLoading = false;
+        this.cdr.detectChanges();
       },
-      error: () => {
+      error: (err) => {
+        console.error('Order details error:', err);
+
         this.error = 'Unable to load your order details.';
         this.isLoading = false;
+        this.cdr.detectChanges();
       }
     });
   }
