@@ -44,6 +44,7 @@ public class OrderRepository : IOrderRepository
         return await _context.Carts
             .Include(c => c.CartItems)
                 .ThenInclude(ci => ci.Product)
+                    .ThenInclude(p => p.Inventory)
             .FirstOrDefaultAsync(c =>
                 c.UserId == userId &&
                 c.IsActive);
@@ -96,13 +97,14 @@ public class OrderRepository : IOrderRepository
     int customerId)
     {
         return await _context.Orders
-            .Include(o => o.OrderItems)
-                .ThenInclude(i => i.Product)
-            .Include(o => o.Payments)
-            .Include(o => o.StatusHistory)
-            .FirstOrDefaultAsync(o =>
-                o.OrderId == orderId &&
-                o.CustomerId == customerId);
+    .Include(o => o.OrderItems)
+        .ThenInclude(i => i.Product)
+            .ThenInclude(p => p.Inventory)
+    .Include(o => o.Payments)
+    .Include(o => o.StatusHistory)
+    .FirstOrDefaultAsync(o =>
+        o.OrderId == orderId &&
+        o.CustomerId == customerId);
     }
     public async Task<Order?> GetOrderForStatusUpdateAsync(int orderId)
     {

@@ -27,17 +27,41 @@ public class ProductRepository : IProductRepository
     {
         return await _context.Products
             .Include(p => p.Category)
+            .Include(p => p.Inventory)
             .FirstOrDefaultAsync(p => p.ProductId == id);
     }
 
     public async Task AddAsync(Product product)
     {
+        product.Inventory = new Entities.Inventory
+        {
+            AvailableStock = product.StockQuantity,
+            ReorderLevel = 10,
+            LastUpdated = DateTime.UtcNow
+        };
+
         await _context.Products.AddAsync(product);
         await _context.SaveChangesAsync();
     }
 
     public async Task UpdateAsync(Product product)
     {
+        if (product.Inventory is null)
+        {
+            product.Inventory = new Entities.Inventory
+            {
+                ProductId = product.ProductId,
+                AvailableStock = product.StockQuantity,
+                ReorderLevel = 10,
+                LastUpdated = DateTime.UtcNow
+            };
+        }
+        else
+        {
+            product.Inventory.AvailableStock = product.StockQuantity;
+            product.Inventory.LastUpdated = DateTime.UtcNow;
+        }
+
         _context.Products.Update(product);
         await _context.SaveChangesAsync();
     }

@@ -1,6 +1,6 @@
 
 using ECommerceManagementSystem.API.Data;
-using Microsoft.EntityFrameworkCore;
+using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Repositories;
 using ECommerceManagementSystem.API.Repositories.Interface;
 using ECommerceManagementSystem.API.Services;
@@ -8,14 +8,15 @@ using ECommerceManagementSystem.API.Services.Interface;
 using ECommerceManagementSystem.API.Services.Interfaces;
 using ECommerceManagementSystem.API.Services.Implementations;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using System.Text;
 using System.Security.Claims;
-using ECommerceManagementSystem.API.Entities;
+using System.Text;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddControllers();
+
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("JWT Key is missing.");
 
@@ -35,50 +36,58 @@ builder.Services
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-
             ValidIssuer = jwtIssuer,
             ValidAudience = jwtAudience,
-
             IssuerSigningKey = new SymmetricSecurityKey(
                 Convert.FromBase64String(jwtKey)),
-
             RoleClaimType = ClaimTypes.Role,
             ClockSkew = TimeSpan.Zero
         };
     });
+
+builder.Services.AddAuthorization();
 builder.Services.AddOpenApi();
 
-// Configure CORS for Angular frontend.
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AngularClient", policy =>
     {
         policy.WithOrigins(
-    "http://localhost:4200",
-    "http://127.0.0.1:4200"
-)
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+            "http://localhost:4200",
+            "http://127.0.0.1:4200")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
     });
 });
 
-// Register Entity Framework Core with SQL Server.
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
+
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<IProductService, ProductService>();
+
+builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
+builder.Services.AddScoped<IInventoryService, InventoryService>();
+
+builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+
 builder.Services.AddScoped<IPasswordService, PasswordService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
+
 builder.Services.AddScoped<ICartRepository, CartRepository>();
 builder.Services.AddScoped<ICartService, CartService>();
+
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+
 var app = builder.Build();
+
 // Seed Admin account for development/testing.
 using (var scope = app.Services.CreateScope())
 {
@@ -118,16 +127,13 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
 app.UseHttpsRedirection();
-
 app.UseCors("AngularClient");
-
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

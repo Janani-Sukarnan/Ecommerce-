@@ -48,7 +48,12 @@ public class OrderServiceTests
         {
             ProductId = 1,
             ProductName = "Laptop",
-            StockQuantity = 5
+            StockQuantity = 5,
+            Inventory = new Inventory
+            {
+                ProductId = 1,
+                AvailableStock = 5
+            }
         };
 
         var order = new Order
@@ -79,6 +84,7 @@ public class OrderServiceTests
 
         Assert.Equal("Cancelled", order.OrderStatus);
         Assert.Equal(7, product.StockQuantity);
+        Assert.Equal(7, product.Inventory.AvailableStock);
         Assert.Contains(order.StatusHistory,
             h => h.NewStatus == "Cancelled");
 
@@ -207,7 +213,12 @@ public class OrderServiceTests
             ProductName = "Laptop",
             Price = 1000m,
             StockQuantity = 10,
-            IsActive = true
+            IsActive = true,
+            Inventory = new Inventory
+            {
+                ProductId = 1,
+                AvailableStock = 10
+            }
         };
 
         var mouse = new Product
@@ -216,7 +227,12 @@ public class OrderServiceTests
             ProductName = "Mouse",
             Price = 25m,
             StockQuantity = 10,
-            IsActive = true
+            IsActive = true,
+            Inventory = new Inventory
+            {
+                ProductId = 2,
+                AvailableStock = 10
+            }
         };
 
         var cart = new Cart
@@ -288,15 +304,12 @@ public class OrderServiceTests
             "customer@test.com",
             request);
 
-        // Verify total calculation.
         Assert.Equal(2075m, result.TotalAmount);
 
-        // Verify order details.
         Assert.Equal(42, result.OrderId);
         Assert.Equal("Confirmed", result.OrderStatus);
         Assert.Equal("Successful", result.PaymentStatus);
 
-        // Verify the new delivery address.
         Assert.NotNull(capturedAddress);
         Assert.Equal(1, capturedAddress.CustomerId);
         Assert.Equal(5, capturedAddress.AddressId);
@@ -307,18 +320,17 @@ public class OrderServiceTests
         Assert.Equal("600001", capturedAddress.PostalCode);
         Assert.Equal("India", capturedAddress.Country);
 
-        // Verify item price snapshots.
         Assert.Equal(2, result.Items.Count);
         Assert.Equal(1000m, result.Items[0].UnitPrice);
         Assert.Equal(2000m, result.Items[0].SubTotal);
         Assert.Equal(25m, result.Items[1].UnitPrice);
         Assert.Equal(75m, result.Items[1].SubTotal);
 
-        // Verify inventory updates.
         Assert.Equal(8, laptop.StockQuantity);
+        Assert.Equal(8, laptop.Inventory.AvailableStock);
         Assert.Equal(7, mouse.StockQuantity);
+        Assert.Equal(7, mouse.Inventory.AvailableStock);
 
-        // Verify order was saved.
         Assert.NotNull(capturedOrder);
         Assert.Equal(2075m, capturedOrder.TotalAmount);
         Assert.Equal(5, capturedOrder.AddressId);
@@ -337,7 +349,6 @@ public class OrderServiceTests
             r => r.RemoveCartItemsAsync(cart),
             Times.Once);
 
-        // First save: address. Second save: order and checkout changes.
         _repositoryMock.Verify(
             r => r.SaveChangesAsync(),
             Times.Exactly(2));
@@ -477,7 +488,12 @@ public class OrderServiceTests
             ProductName = "Laptop",
             Price = 1000m,
             StockQuantity = 2,
-            IsActive = true
+            IsActive = true,
+            Inventory = new Inventory
+            {
+                ProductId = 1,
+                AvailableStock = 2
+            }
         };
 
         var cart = new Cart
@@ -518,6 +534,7 @@ public class OrderServiceTests
         Assert.Equal("Insufficient stock for Laptop.", exception.Message);
 
         Assert.Equal(2, product.StockQuantity);
+        Assert.Equal(2, product.Inventory.AvailableStock);
 
         _repositoryMock.Verify(
             r => r.AddAddressAsync(It.IsAny<Address>()), Times.Never);
@@ -544,7 +561,12 @@ public class OrderServiceTests
             ProductName = "Laptop",
             Price = 1000m,
             StockQuantity = 10,
-            IsActive = true
+            IsActive = true,
+            Inventory = new Inventory
+            {
+                ProductId = 1,
+                AvailableStock = 10
+            }
         };
 
         var cart = new Cart
@@ -582,7 +604,6 @@ public class OrderServiceTests
             .Setup(r => r.RemoveCartItemsAsync(cart))
             .Returns(Task.CompletedTask);
 
-        // Address save succeeds; the subsequent order save fails.
         _repositoryMock
             .SetupSequence(r => r.SaveChangesAsync())
             .Returns(Task.CompletedTask)
@@ -603,12 +624,10 @@ public class OrderServiceTests
 
         Assert.Equal("Simulated database failure", exception.Message);
 
-        // Transaction must never be committed.
         _transactionMock.Verify(
             t => t.CommitAsync(It.IsAny<CancellationToken>()),
             Times.Never);
 
-        // Uncommitted transaction must be disposed.
         _transactionMock.Verify(
             t => t.DisposeAsync(),
             Times.Once);
@@ -763,8 +782,6 @@ public class OrderServiceTests
             .Setup(r => r.GetCustomerByEmailAsync("customer@test.com"))
             .ReturnsAsync(customer);
 
-        // Repository returns null when the order does not belong
-        // to the requesting customer.
         _repositoryMock
             .Setup(r => r.GetOrderDetailsAsync(10, 1))
             .ReturnsAsync((Order?)null);

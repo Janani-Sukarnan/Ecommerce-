@@ -1,3 +1,4 @@
+
 using ECommerceManagementSystem.API.DTOs.Order;
 using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Repositories.Interface;
@@ -37,8 +38,6 @@ public class OrderService : IOrderService
                 "Customer account was not found.");
         }
 
-        
-
         var cart = await _orderRepository.GetCartByUserIdAsync(userId);
 
         if (cart == null || !cart.CartItems.Any())
@@ -47,6 +46,7 @@ public class OrderService : IOrderService
                 "Your cart is empty.");
         }
 
+        // Validate cart items and calculate the total amount.
         decimal totalAmount = 0;
 
         foreach (var item in cart.CartItems)
@@ -63,7 +63,13 @@ public class OrderService : IOrderService
                     "Cart contains an unavailable product.");
             }
 
-            if (item.Product.StockQuantity < item.Quantity)
+            if (item.Product.Inventory is null)
+            {
+                throw new InvalidOperationException(
+                    $"Inventory record is missing for {item.Product.ProductName}.");
+            }
+
+            if (item.Product.Inventory.AvailableStock < item.Quantity)
             {
                 throw new InvalidOperationException(
                     $"Insufficient stock for {item.Product.ProductName}.");
@@ -77,6 +83,8 @@ public class OrderService : IOrderService
 
             totalAmount += item.Product.Price * item.Quantity;
         }
+
+        // Create delivery address.
         var address = new Address
         {
             CustomerId = customer.CustomerId,
@@ -93,8 +101,9 @@ public class OrderService : IOrderService
         await _orderRepository.AddAddressAsync(address);
 
         // Save the address first to generate its AddressId.
-        // This is still inside the checkout transaction.
         await _orderRepository.SaveChangesAsync();
+
+        // Create order.
         var order = new Order
         {
             CustomerId = customer.CustomerId,
@@ -115,6 +124,7 @@ public class OrderService : IOrderService
             ShippingCountry = address.Country
         };
 
+        // Add order items and reserve inventory.
         foreach (var item in cart.CartItems)
         {
             var product = item.Product;
@@ -132,6 +142,8 @@ public class OrderService : IOrderService
 
             // Reserve the purchased inventory.
             product.StockQuantity -= item.Quantity;
+            product.Inventory!.AvailableStock -= item.Quantity;
+            product.Inventory.LastUpdated = DateTime.UtcNow;
         }
 
         // Record the initial order status.
@@ -153,8 +165,7 @@ public class OrderService : IOrderService
                 PaymentMethod = request.PaymentMethod.Trim(),
                 Amount = totalAmount,
                 PaymentStatus = "Successful",
-                TransactionReference =
-                    $"SIM-{Guid.NewGuid():N}",
+                TransactionReference = $"SIM-{Guid.NewGuid():N}",
                 PaymentDate = DateTime.UtcNow,
                 CreatedAt = DateTime.UtcNow
             });
@@ -192,16 +203,21 @@ public class OrderService : IOrderService
                 }).ToList()
         };
     }
+
     public async Task<List<OrderHistoryResponse>> GetOrderHistoryAsync(
-    int userId,
-    string email)
+        int userId,
+        string email)
     {
-        var customer = await _orderRepository.GetCustomerByEmailAsync(email);
+        var customer =
+            await _orderRepository.GetCustomerByEmailAsync(email);
 
         if (customer == null)
+        {
             throw new InvalidOperationException("Customer not found.");
+        }
 
-        var orders = await _orderRepository.GetOrderHistoryAsync(customer.CustomerId);
+        var orders =
+            await _orderRepository.GetOrderHistoryAsync(customer.CustomerId);
 
         return orders.Select(o => new OrderHistoryResponse
         {
@@ -218,17 +234,22 @@ public class OrderService : IOrderService
         string email,
         int orderId)
     {
-        var customer = await _orderRepository.GetCustomerByEmailAsync(email);
+        var customer =
+            await _orderRepository.GetCustomerByEmailAsync(email);
 
         if (customer == null)
+        {
             throw new InvalidOperationException("Customer not found.");
+        }
 
         var order = await _orderRepository.GetOrderDetailsAsync(
             orderId,
             customer.CustomerId);
 
         if (order == null)
+        {
             return null;
+        }
 
         return new OrderDetailsResponse
         {
@@ -246,6 +267,7 @@ public class OrderService : IOrderService
             ShippingState = order.ShippingState,
             ShippingPostalCode = order.ShippingPostalCode,
             ShippingCountry = order.ShippingCountry,
+
             Items = order.OrderItems.Select(i => new OrderItemResponse
             {
                 ProductId = i.ProductId,
@@ -256,28 +278,37 @@ public class OrderService : IOrderService
             }).ToList()
         };
     }
+
     public async Task CancelOrderAsync(
-    int userId,
-    string email,
-    int orderId)
+        int userId,
+        string email,
+        int orderId)
     {
         if (userId <= 0 || string.IsNullOrWhiteSpace(email))
-            throw new InvalidOperationException("Invalid authenticated user.");
+        {
+            throw new InvalidOperationException(
+                "Invalid authenticated user.");
+        }
 
         await using var transaction =
             await _orderRepository.BeginTransactionAsync();
 
-        var customer = await _orderRepository.GetCustomerByEmailAsync(email);
+        var customer =
+            await _orderRepository.GetCustomerByEmailAsync(email);
 
         if (customer == null)
+        {
             throw new InvalidOperationException("Customer not found.");
+        }
 
         var order = await _orderRepository.GetOrderForCancellationAsync(
             orderId,
             customer.CustomerId);
 
         if (order == null)
+        {
             throw new KeyNotFoundException("Order not found.");
+        }
 
         if (order.OrderStatus != "Pending" &&
             order.OrderStatus != "Confirmed")
@@ -289,7 +320,16 @@ public class OrderService : IOrderService
         // Restore inventory.
         foreach (var item in order.OrderItems)
         {
+            if (item.Product.Inventory is null)
+            {
+                throw new InvalidOperationException(
+                    $"Inventory record is missing for {item.Product.ProductName}.");
+            }
+
             item.Product.StockQuantity += item.Quantity;
+
+            item.Product.Inventory.AvailableStock += item.Quantity;
+            item.Product.Inventory.LastUpdated = DateTime.UtcNow;
         }
 
         var previousStatus = order.OrderStatus;
@@ -299,9 +339,12 @@ public class OrderService : IOrderService
         foreach (var payment in order.Payments)
         {
             if (payment.PaymentStatus == "Successful")
+            {
                 payment.PaymentStatus = "Refunded";
+            }
         }
 
+        // Record cancellation history.
         order.StatusHistory.Add(new OrderStatusHistory
         {
             PreviousStatus = previousStatus,
@@ -311,29 +354,36 @@ public class OrderService : IOrderService
         });
 
         await _orderRepository.SaveChangesAsync();
+
         await transaction.CommitAsync();
     }
+
     public async Task UpdateOrderStatusAsync(
-    int orderId,
-    string newStatus)
+        int orderId,
+        string newStatus)
     {
         var allowedStatuses = new[]
         {
-        "Processing",
-        "Shipped",
-        "Delivered"
-    };
+            "Processing",
+            "Shipped",
+            "Delivered"
+        };
 
         if (!allowedStatuses.Contains(newStatus))
+        {
             throw new InvalidOperationException("Invalid order status.");
+        }
 
         await using var transaction =
             await _orderRepository.BeginTransactionAsync();
 
-        var order = await _orderRepository.GetOrderForStatusUpdateAsync(orderId);
+        var order =
+            await _orderRepository.GetOrderForStatusUpdateAsync(orderId);
 
         if (order == null)
+        {
             throw new KeyNotFoundException("Order not found.");
+        }
 
         var validTransitions = new Dictionary<string, string[]>
         {
@@ -342,7 +392,8 @@ public class OrderService : IOrderService
             ["Shipped"] = new[] { "Delivered" }
         };
 
-        if (!validTransitions.TryGetValue(order.OrderStatus, out var nextStatuses) ||
+        if (!validTransitions.TryGetValue(
+                order.OrderStatus, out var nextStatuses) ||
             !nextStatuses.Contains(newStatus))
         {
             throw new InvalidOperationException(
@@ -361,6 +412,7 @@ public class OrderService : IOrderService
         });
 
         await _orderRepository.SaveChangesAsync();
+
         await transaction.CommitAsync();
     }
 }

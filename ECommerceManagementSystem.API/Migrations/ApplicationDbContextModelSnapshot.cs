@@ -233,6 +233,43 @@ namespace ECommerceManagementSystem.API.Migrations
                     b.ToTable("Customers", (string)null);
                 });
 
+            modelBuilder.Entity("ECommerceManagementSystem.API.Entities.Inventory", b =>
+                {
+                    b.Property<int>("InventoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InventoryId"));
+
+                    b.Property<int>("AvailableStock")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("LastUpdated")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReorderLevel")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(10);
+
+                    b.HasKey("InventoryId");
+
+                    b.HasIndex("ProductId")
+                        .IsUnique();
+
+                    b.ToTable("Inventory", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Inventory_AvailableStock", "[AvailableStock] >= 0");
+
+                            t.HasCheckConstraint("CK_Inventory_ReorderLevel", "[ReorderLevel] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("ECommerceManagementSystem.API.Entities.Order", b =>
                 {
                     b.Property<int>("OrderId")
@@ -593,6 +630,17 @@ namespace ECommerceManagementSystem.API.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("ECommerceManagementSystem.API.Entities.Inventory", b =>
+                {
+                    b.HasOne("ECommerceManagementSystem.API.Entities.Product", "Product")
+                        .WithOne("Inventory")
+                        .HasForeignKey("ECommerceManagementSystem.API.Entities.Inventory", "ProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("ECommerceManagementSystem.API.Entities.Order", b =>
                 {
                     b.HasOne("ECommerceManagementSystem.API.Entities.Address", "Address")
@@ -693,6 +741,8 @@ namespace ECommerceManagementSystem.API.Migrations
             modelBuilder.Entity("ECommerceManagementSystem.API.Entities.Product", b =>
                 {
                     b.Navigation("CartItems");
+
+                    b.Navigation("Inventory");
 
                     b.Navigation("OrderItems");
                 });
