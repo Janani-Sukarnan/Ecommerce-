@@ -146,4 +146,67 @@ describe('ProductService', () => {
       { status: 500, statusText: 'Server Error' }
     );
   });
+  
+  it('should search products with all filter and pagination parameters', () => {
+    service.searchProducts({
+      searchTerm: ' mouse ',
+      categoryId: 1,
+      minPrice: 100,
+      maxPrice: 700,
+      sortBy: 'price',
+      sortDirection: 'desc',
+      pageNumber: 2,
+      pageSize: 5
+    }).subscribe(response => {
+      expect(response.totalCount).toBe(1);
+    });
+
+    const request = httpMock.expectOne(
+      req => req.url === `${apiUrl}/search`
+    );
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('searchTerm')).toBe('mouse');
+    expect(request.request.params.get('categoryId')).toBe('1');
+    expect(request.request.params.get('minPrice')).toBe('100');
+    expect(request.request.params.get('maxPrice')).toBe('700');
+    expect(request.request.params.get('sortBy')).toBe('price');
+    expect(request.request.params.get('sortDirection')).toBe('desc');
+    expect(request.request.params.get('pageNumber')).toBe('2');
+    expect(request.request.params.get('pageSize')).toBe('5');
+
+    request.flush({
+      items: [mockProduct],
+      pageNumber: 2,
+      pageSize: 5,
+      totalCount: 1,
+      totalPages: 1
+    });
+  });
+
+  it('should use default sorting and pagination when optional filters are omitted', () => {
+    service.searchProducts({}).subscribe(response => {
+      expect(response.items).toEqual([]);
+    });
+
+    const request = httpMock.expectOne(
+      req => req.url === `${apiUrl}/search`
+    );
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.has('searchTerm')).toBe(false);
+    expect(request.request.params.get('sortBy')).toBe('name');
+    expect(request.request.params.get('sortDirection')).toBe('asc');
+    expect(request.request.params.get('pageNumber')).toBe('1');
+    expect(request.request.params.get('pageSize')).toBe('10');
+
+    request.flush({
+      items: [],
+      pageNumber: 1,
+      pageSize: 10,
+      totalCount: 0,
+      totalPages: 0
+    });
+  });
+
 });
