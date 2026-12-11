@@ -42,6 +42,7 @@
 
     <div class="form-group">
       <label>Full Name</label>
+
       <input
         type="text"
         formControlName="fullName"
@@ -64,6 +65,7 @@
 
     <div class="form-group">
       <label>Phone Number</label>
+
       <input
         type="tel"
         formControlName="phoneNumber"
@@ -80,6 +82,7 @@
 
     <div class="form-group">
       <label>Address Line 1</label>
+
       <input
         type="text"
         formControlName="addressLine1"
@@ -93,15 +96,51 @@
 
     <div class="form-group">
       <label>Address Line 2 (Optional)</label>
+
       <input
         type="text"
         formControlName="addressLine2"
         placeholder="Apartment, landmark">
     </div>
 
+    <!-- FormArray: Additional Address Details -->
+    <div class="form-group">
+      <label>Additional Address Details (Optional)</label>
+
+      <div formArrayName="additionalAddressLines">
+        @for (control of additionalAddressLines.controls; track $index; let i = $index) {
+          <div class="address-array-row">
+            <input
+              type="text"
+              [formControlName]="i"
+              placeholder="Floor, building, additional landmark">
+
+            <button
+              type="button"
+              (click)="removeAddressLine(i)">
+              Remove
+            </button>
+
+            @if (control.touched && control.hasError('maxlength')) {
+              <small class="error">
+                Each additional detail must not exceed 200 characters.
+              </small>
+            }
+          </div>
+        }
+      </div>
+
+      <button
+        type="button"
+        (click)="addAddressLine()">
+        + Add Address Detail
+      </button>
+    </div>
+
     <div class="form-row">
       <div class="form-group">
         <label>City</label>
+
         <input type="text" formControlName="city">
 
         @if (checkoutForm.controls.city.touched &&
@@ -112,6 +151,7 @@
 
       <div class="form-group">
         <label>State</label>
+
         <input type="text" formControlName="state">
 
         @if (checkoutForm.controls.state.touched &&
@@ -124,6 +164,7 @@
     <div class="form-row">
       <div class="form-group">
         <label>Postal Code</label>
+
         <input
           type="text"
           formControlName="postalCode"
@@ -140,6 +181,7 @@
 
       <div class="form-group">
         <label>Country</label>
+
         <input type="text" formControlName="country">
       </div>
     </div>

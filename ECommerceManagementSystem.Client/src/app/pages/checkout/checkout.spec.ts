@@ -2,8 +2,9 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Observable,of, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { Cart } from '../../models/cart';
 import { Checkout } from './checkout';
 import { CartService } from '../../services/cart';
@@ -11,9 +12,9 @@ import { OrderService } from '../../services/order';
 
 describe('Checkout', () => {
   let cartService: {
-  cart$: Observable<Cart | null>;
-  getCart: ReturnType<typeof vi.fn>;
-};
+    cart$: Observable<Cart | null>;
+    getCart: ReturnType<typeof vi.fn>;
+  };
 
   let orderService: {
     checkout: ReturnType<typeof vi.fn>;
@@ -85,15 +86,42 @@ describe('Checkout', () => {
 
   it('should initialize with an invalid form', () => {
     expect(component.checkoutForm.invalid).toBe(true);
-    expect(component.checkoutForm.controls.fullName.hasError('required')).toBe(true);
+    expect(
+      component.checkoutForm.controls.fullName.hasError('required')
+    ).toBe(true);
   });
 
   it('should reject invalid phone numbers and blank names', () => {
     component.checkoutForm.controls.fullName.setValue('   ');
     component.checkoutForm.controls.phoneNumber.setValue('12345');
 
-    expect(component.checkoutForm.controls.fullName.hasError('blankName')).toBe(true);
-    expect(component.checkoutForm.controls.phoneNumber.hasError('pattern')).toBe(true);
+    expect(
+      component.checkoutForm.controls.fullName.hasError('blankName')
+    ).toBe(true);
+
+    expect(
+      component.checkoutForm.controls.phoneNumber.hasError('pattern')
+    ).toBe(true);
+  });
+
+  it('should start with an empty additional address FormArray', () => {
+    expect(component.additionalAddressLines.length).toBe(0);
+  });
+
+  it('should add additional address lines', () => {
+    component.addAddressLine();
+    component.addAddressLine();
+
+    expect(component.additionalAddressLines.length).toBe(2);
+  });
+
+  it('should remove an additional address line', () => {
+    component.addAddressLine();
+    component.addAddressLine();
+
+    component.removeAddressLine(0);
+
+    expect(component.additionalAddressLines.length).toBe(1);
   });
 
   it('should submit a valid checkout and navigate to confirmation', () => {
@@ -102,6 +130,7 @@ describe('Checkout', () => {
       phoneNumber: '9876543210',
       addressLine1: '  12 Main Road  ',
       addressLine2: ' Near Park ',
+      additionalAddressLines: [],
       city: ' Coimbatore ',
       state: ' Tamil Nadu ',
       postalCode: '641001',
@@ -128,6 +157,36 @@ describe('Checkout', () => {
     expect(component.isSubmitting).toBe(false);
   });
 
+  it('should include additional address lines in the checkout request', () => {
+  component.addAddressLine();
+  component.addAddressLine();
+
+  component.checkoutForm.setValue({
+    fullName: 'Janani',
+    phoneNumber: '9876543210',
+    addressLine1: '12 Main Road',
+    addressLine2: 'Near Park',
+    additionalAddressLines: [
+      'Apartment 2',
+      'Opposite School'
+    ],
+    city: 'Coimbatore',
+    state: 'Tamil Nadu',
+    postalCode: '641001',
+    country: 'India'
+  });
+
+  component.submitAddress();
+
+  expect(orderService.checkout).toHaveBeenCalledWith(
+    expect.objectContaining({
+      addressLine2: 'Near Park, Apartment 2, Opposite School'
+    })
+  );
+});
+
+    
+
   it('should not submit when the form is invalid', () => {
     component.submitAddress();
 
@@ -148,6 +207,7 @@ describe('Checkout', () => {
       phoneNumber: '9876543210',
       addressLine1: '12 Main Road',
       addressLine2: '',
+      additionalAddressLines: [],
       city: 'Coimbatore',
       state: 'Tamil Nadu',
       postalCode: '641001',

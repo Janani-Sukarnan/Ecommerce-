@@ -3,7 +3,9 @@ import { Component, inject, OnInit } from '@angular/core';
 import { AsyncPipe, DecimalPipe } from '@angular/common';
 import {
   AbstractControl,
+  FormArray,
   FormBuilder,
+  FormControl,
   ReactiveFormsModule,
   ValidationErrors,
   Validators
@@ -52,29 +54,59 @@ export class Checkout implements OnInit {
       Validators.maxLength(100),
       validPersonName
     ]],
+
     phoneNumber: ['', [
       Validators.required,
       Validators.pattern(/^[0-9]{10}$/)
     ]],
+
     addressLine1: ['', [
       Validators.required,
       Validators.maxLength(200)
     ]],
-    addressLine2: [''],
+
+    addressLine2: new FormControl('', {
+      nonNullable: true
+    }),
+
+    additionalAddressLines: this.fb.array<FormControl<string>>([]),
+
     city: ['', [
       Validators.required,
       Validators.maxLength(100)
     ]],
+
     state: ['', [
       Validators.required,
       Validators.maxLength(100)
     ]],
+
     postalCode: ['', [
       Validators.required,
       Validators.pattern(/^[0-9]{6}$/)
     ]],
+
     country: ['India', Validators.required]
   });
+
+  get additionalAddressLines(): FormArray<FormControl<string>> {
+    return this.checkoutForm.controls.additionalAddressLines;
+  }
+
+  addAddressLine(): void {
+    this.additionalAddressLines.push(
+      new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.maxLength(200)]
+      })
+    );
+  }
+
+  removeAddressLine(index: number): void {
+    if (index >= 0 && index < this.additionalAddressLines.length) {
+      this.additionalAddressLines.removeAt(index);
+    }
+  }
 
   ngOnInit(): void {
     this.cartService.getCart().subscribe({
@@ -94,9 +126,16 @@ export class Checkout implements OnInit {
 
     const formValue = this.checkoutForm.getRawValue();
 
+    const addressLine2Parts: string[] = [
+      formValue.addressLine2,
+      ...formValue.additionalAddressLines
+    ]
+      .map(line => line.trim())
+      .filter(line => line.length > 0);
+
     const request: CheckoutRequest = {
       addressLine1: formValue.addressLine1!.trim(),
-      addressLine2: formValue.addressLine2?.trim() || undefined,
+      addressLine2: addressLine2Parts.join(', ') || undefined,
       city: formValue.city!.trim(),
       state: formValue.state!.trim(),
       postalCode: formValue.postalCode!.trim(),
@@ -125,6 +164,7 @@ export class Checkout implements OnInit {
           }
         });
       },
+
       error: (error: HttpErrorResponse) => {
         this.isSubmitting = false;
 
