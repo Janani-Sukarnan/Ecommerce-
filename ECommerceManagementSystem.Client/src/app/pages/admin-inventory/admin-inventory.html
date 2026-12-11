@@ -1,0 +1,131 @@
+<section class="inventory-page">
+  <header class="page-header">
+    <div>
+      <h1>Inventory Management</h1>
+      <p>Monitor product stock and manage inventory adjustments.</p>
+    </div>
+
+    <button type="button" (click)="loadInventory()" [disabled]="loading">
+      Refresh
+    </button>
+  </header>
+
+  @if (successMessage) {
+    <p class="success-message">{{ successMessage }}</p>
+  }
+
+  @if (errorMessage) {
+    <p class="error-message">{{ errorMessage }}</p>
+  }
+
+  <section class="adjustment-section">
+    <h2>Adjust Stock</h2>
+
+    <form (ngSubmit)="adjustStock()">
+      <div class="form-grid">
+        <label>
+          Product
+          <select
+            name="selectedProductId"
+            [(ngModel)]="selectedProductId"
+            required
+          >
+            <option [ngValue]="null">Select a product</option>
+            @for (item of inventory; track item.productId) {
+              <option [ngValue]="item.productId">
+                {{ item.productName }} ({{ item.sku }})
+              </option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Quantity Change
+          <input
+            type="number"
+            name="quantityChange"
+            [(ngModel)]="quantityChange"
+            required
+          />
+          <small>Use a positive number to add stock or a negative number to reduce it.</small>
+        </label>
+
+        <label>
+          Reason
+          <input
+            type="text"
+            name="reason"
+            [(ngModel)]="reason"
+            placeholder="e.g. New stock received"
+            required
+          />
+        </label>
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="adjusting || loading || selectedProductId === null || quantityChange === 0 || !reason.trim()"
+      >
+        {{ adjusting ? 'Adjusting...' : 'Submit Adjustment' }}
+      </button>
+    </form>
+  </section>
+
+  <section class="inventory-section">
+    <div class="inventory-heading">
+      <h2>Product Inventory</h2>
+
+      <label>
+        Filter:
+        <select name="selectedFilter" [(ngModel)]="selectedFilter">
+          <option value="all">All Products</option>
+          <option value="low">Low Stock</option>
+          <option value="out">Out of Stock</option>
+        </select>
+      </label>
+    </div>
+
+    @if (loading) {
+      <p class="status-message">Loading inventory...</p>
+    } @else if (!errorMessage || inventory.length > 0) {
+      @if (filteredInventory.length > 0) {
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>SKU</th>
+                <th>Available Stock</th>
+                <th>Reorder Level</th>
+                <th>Status</th>
+                <th>Last Updated</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of filteredInventory; track item.inventoryId) {
+                <tr>
+                  <td>{{ item.productName }}</td>
+                  <td>{{ item.sku }}</td>
+                  <td>{{ item.availableStock }}</td>
+                  <td>{{ item.reorderLevel }}</td>
+                  <td>
+                    @if (item.isOutOfStock) {
+                      <span class="status out">Out of Stock</span>
+                    } @else if (item.isLowStock) {
+                      <span class="status low">Low Stock</span>
+                    } @else {
+                      <span class="status available">Available</span>
+                    }
+                  </td>
+                  <td>{{ item.lastUpdated | date:'medium' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p>No inventory items match this filter.</p>
+      }
+    }
+  </section>
+</section>

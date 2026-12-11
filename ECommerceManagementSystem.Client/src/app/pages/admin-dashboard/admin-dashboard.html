@@ -1,0 +1,123 @@
+<section class="dashboard">
+  <header class="dashboard-header">
+    <div>
+      <h1>Admin Dashboard</h1>
+      <p>Overview of your store performance and inventory.</p>
+    </div>
+
+    <button (click)="loadDashboard()" [disabled]="loading">
+      Refresh
+    </button>
+  </header>
+
+  @if (loading) {
+    <p class="status-message">Loading dashboard...</p>
+  } @else if (errorMessage) {
+    <p class="error-message">{{ errorMessage }}</p>
+  } @else if (summary) {
+    <section class="summary-grid">
+      <article class="summary-card">
+        <h2>Total Sales</h2>
+        <p>{{ summary.totalSales | currency:'INR' }}</p>
+      </article>
+
+      <article class="summary-card">
+        <h2>Total Orders</h2>
+        <p>{{ summary.totalOrders }}</p>
+      </article>
+
+      <article class="summary-card">
+        <h2>Total Products</h2>
+        <p>{{ summary.totalProducts }}</p>
+      </article>
+
+      <article class="summary-card">
+        <h2>Total Customers</h2>
+        <p>{{ summary.totalCustomers }}</p>
+      </article>
+
+      <article class="summary-card warning">
+        <h2>Low Stock Products</h2>
+        <p>{{ summary.lowStockProducts }}</p>
+      </article>
+
+      <article class="summary-card danger">
+        <h2>Out of Stock</h2>
+        <p>{{ summary.outOfStockProducts }}</p>
+      </article>
+    </section>
+
+    <section class="report-section">
+      <h2>Order Status</h2>
+
+      <div class="status-grid">
+        <article><span>Pending</span><strong>{{ summary.pendingOrders }}</strong></article>
+        <article><span>Confirmed</span><strong>{{ summary.confirmedOrders }}</strong></article>
+        <article><span>Processing</span><strong>{{ summary.processingOrders }}</strong></article>
+        <article><span>Shipped</span><strong>{{ summary.shippedOrders }}</strong></article>
+        <article><span>Delivered</span><strong>{{ summary.deliveredOrders }}</strong></article>
+        <article><span>Cancelled</span><strong>{{ summary.cancelledOrders }}</strong></article>
+      </div>
+    </section>
+
+    <section class="report-section">
+      <h2>Sales by Product</h2>
+
+      @if (sales.length > 0) {
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Quantity Sold</th>
+                <th>Total Sales</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of sales; track item.productId) {
+                <tr>
+                  <td>{{ item.productName }}</td>
+                  <td>{{ item.totalQuantitySold }}</td>
+                  <td>{{ item.totalSales | currency:'INR' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p>No sales data available.</p>
+      }
+    </section>
+
+    <section class="report-section">
+      <h2>Low Stock Products</h2>
+
+      @if (lowStockItems.length > 0) {
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>SKU</th>
+                <th>Available Stock</th>
+                <th>Reorder Level</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of lowStockItems; track item.inventoryId) {
+                <tr>
+                  <td>{{ item.productName }}</td>
+                  <td>{{ item.sku }}</td>
+                  <td>{{ item.availableStock }}</td>
+                  <td>{{ item.reorderLevel }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p>No low-stock products.</p>
+      }
+    </section>
+  }
+</section>

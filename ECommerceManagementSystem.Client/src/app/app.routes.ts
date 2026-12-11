@@ -13,6 +13,8 @@ import { Checkout } from './pages/checkout/checkout';
 import { OrderConfirmation } from './pages/order-confirmation/order-confirmation';
 import { OrderHistoryComponent } from './pages/order-history/order-history';
 import { OrderDetailsComponent } from './pages/order-details/order-details';
+import { AdminDashboard } from './pages/admin-dashboard/admin-dashboard';
+import { AdminInventory } from './pages/admin-inventory/admin-inventory';
 export const routes: Routes = [
   {
     path: '',
@@ -61,6 +63,18 @@ export const routes: Routes = [
   component: OrderHistoryComponent,
   canActivate: [authGuard, roleGuard],
   data: { roles: ['Customer'] }
+},
+{
+  path: 'admin/dashboard',
+  component: AdminDashboard,
+  canActivate: [authGuard, roleGuard],
+  data: { roles: ['Admin'] }
+},
+{
+  path: 'admin/inventory',
+  component: AdminInventory,
+  canActivate: [authGuard, roleGuard],
+  data: { roles: ['Admin'] }
 },
   { path: 'register', component: Register },
   { path: 'login', component: Login },
