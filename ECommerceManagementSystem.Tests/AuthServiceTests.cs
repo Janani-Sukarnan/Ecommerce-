@@ -1,9 +1,11 @@
+
 using ECommerceManagementSystem.API.Data;
 using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Services.Implementations;
 using ECommerceManagementSystem.API.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
 
@@ -33,8 +35,12 @@ public class AuthServiceTests
             .Returns("hashed-password");
 
         var tokenService = new Mock<ITokenService>();
+
         var authService = new AuthService(
-            context, passwordService.Object, tokenService.Object);
+            context,
+            passwordService.Object,
+            tokenService.Object,
+            NullLogger<ECommerceManagementSystem.API.Services.Implementations.AuthService>.Instance);
 
         var userId = await authService.RegisterAsync(
             "Test Customer",
@@ -79,7 +85,10 @@ public class AuthServiceTests
         var tokenService = new Mock<ITokenService>();
 
         var authService = new AuthService(
-            context, passwordService.Object, tokenService.Object);
+            context,
+            passwordService.Object,
+            tokenService.Object,
+            NullLogger<ECommerceManagementSystem.API.Services.Implementations.AuthService>.Instance);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             authService.RegisterAsync(

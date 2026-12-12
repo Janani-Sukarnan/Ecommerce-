@@ -1,17 +1,23 @@
+
 using ECommerceManagementSystem.API.DTOs.Cart;
 using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Repositories.Interface;
 using ECommerceManagementSystem.API.Services.Interface;
+using Microsoft.Extensions.Logging;
 
 namespace ECommerceManagementSystem.API.Services;
 
 public class CartService : ICartService
 {
     private readonly ICartRepository _repository;
+    private readonly ILogger<CartService> _logger;
 
-    public CartService(ICartRepository repository)
+    public CartService(
+        ICartRepository repository,
+        ILogger<CartService> logger)
     {
         _repository = repository;
+        _logger = logger;
     }
 
     private async Task<Cart> GetOrCreateCartAsync(int userId)
@@ -30,12 +36,26 @@ public class CartService : ICartService
         int userId, AddCartItemRequest request)
     {
         if (request.Quantity <= 0)
-            throw new InvalidOperationException("Quantity must be greater than zero.");
+        {
+            _logger.LogWarning(
+                "Cart item addition rejected due to invalid quantity. UserId: {UserId}",
+                userId);
+
+            throw new InvalidOperationException(
+                "Quantity must be greater than zero.");
+        }
 
         var product = await _repository.GetProductByIdAsync(request.ProductId);
 
         if (product == null || !product.IsActive)
-            throw new KeyNotFoundException("Product not found or unavailable.");
+        {
+            _logger.LogWarning(
+                "Cart item addition rejected because product is unavailable. ProductId: {ProductId}",
+                request.ProductId);
+
+            throw new KeyNotFoundException(
+                "Product not found or unavailable.");
+        }
 
         var cart = await GetOrCreateCartAsync(userId);
         var existingItem = await _repository.GetCartItemAsync(
@@ -44,7 +64,16 @@ public class CartService : ICartService
         var newQuantity = (existingItem?.Quantity ?? 0) + request.Quantity;
 
         if (newQuantity > product.StockQuantity)
-            throw new InvalidOperationException("Insufficient product stock.");
+        {
+            _logger.LogWarning(
+                "Cart item addition rejected due to insufficient stock. ProductId: {ProductId}, RequestedQuantity: {RequestedQuantity}, AvailableStock: {AvailableStock}",
+                request.ProductId,
+                newQuantity,
+                product.StockQuantity);
+
+            throw new InvalidOperationException(
+                "Insufficient product stock.");
+        }
 
         if (existingItem != null)
         {
@@ -64,6 +93,12 @@ public class CartService : ICartService
         cart.UpdatedAt = DateTime.UtcNow;
         await _repository.SaveChangesAsync();
 
+        _logger.LogInformation(
+            "Cart item added successfully. UserId: {UserId}, ProductId: {ProductId}, Quantity: {Quantity}",
+            userId,
+            request.ProductId,
+            request.Quantity);
+
         return MapCart(await GetOrCreateCartAsync(userId));
     }
 
@@ -71,38 +106,87 @@ public class CartService : ICartService
         int userId, int cartItemId, UpdateCartItemRequest request)
     {
         if (request.Quantity <= 0)
-            throw new InvalidOperationException("Quantity must be greater than zero.");
+        {
+            _logger.LogWarning(
+                "Cart item update rejected due to invalid quantity. CartItemId: {CartItemId}, UserId: {UserId}",
+                cartItemId,
+                userId);
+
+            throw new InvalidOperationException(
+                "Quantity must be greater than zero.");
+        }
 
         var item = await _repository.GetCartItemByIdAsync(cartItemId);
 
         if (item == null || item.Cart.UserId != userId)
+        {
+            _logger.LogWarning(
+                "Cart item update rejected because item was not found or ownership validation failed. CartItemId: {CartItemId}, UserId: {UserId}",
+                cartItemId,
+                userId);
+
             throw new KeyNotFoundException("Cart item not found.");
+        }
 
         if (!item.Product.IsActive)
+        {
+            _logger.LogWarning(
+                "Cart item update rejected because product is unavailable. ProductId: {ProductId}",
+                item.ProductId);
+
             throw new InvalidOperationException("Product is unavailable.");
+        }
 
         if (request.Quantity > item.Product.StockQuantity)
-            throw new InvalidOperationException("Insufficient product stock.");
+        {
+            _logger.LogWarning(
+                "Cart item update rejected due to insufficient stock. ProductId: {ProductId}, RequestedQuantity: {RequestedQuantity}, AvailableStock: {AvailableStock}",
+                item.ProductId,
+                request.Quantity,
+                item.Product.StockQuantity);
+
+            throw new InvalidOperationException(
+                "Insufficient product stock.");
+        }
 
         item.Quantity = request.Quantity;
         item.Cart.UpdatedAt = DateTime.UtcNow;
 
         await _repository.SaveChangesAsync();
 
+        _logger.LogInformation(
+            "Cart item quantity updated successfully. CartItemId: {CartItemId}, UserId: {UserId}, Quantity: {Quantity}",
+            cartItemId,
+            userId,
+            request.Quantity);
+
         return MapCart(await GetOrCreateCartAsync(userId));
     }
 
-    public async Task<CartResponse> RemoveItemAsync(int userId, int cartItemId)
+    public async Task<CartResponse> RemoveItemAsync(
+        int userId, int cartItemId)
     {
         var item = await _repository.GetCartItemByIdAsync(cartItemId);
 
         if (item == null || item.Cart.UserId != userId)
+        {
+            _logger.LogWarning(
+                "Cart item removal rejected because item was not found or ownership validation failed. CartItemId: {CartItemId}, UserId: {UserId}",
+                cartItemId,
+                userId);
+
             throw new KeyNotFoundException("Cart item not found.");
+        }
 
         item.Cart.UpdatedAt = DateTime.UtcNow;
 
         await _repository.RemoveCartItemAsync(item);
         await _repository.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Cart item removed successfully. CartItemId: {CartItemId}, UserId: {UserId}",
+            cartItemId,
+            userId);
 
         return MapCart(await GetOrCreateCartAsync(userId));
     }

@@ -1,8 +1,10 @@
+
 using ECommerceManagementSystem.API.Data;
 using ECommerceManagementSystem.API.DTOs.Auth;
 using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace ECommerceManagementSystem.API.Services.Implementations;
 
@@ -11,15 +13,18 @@ public class AuthService : IAuthService
     private readonly ApplicationDbContext _context;
     private readonly IPasswordService _passwordService;
     private readonly ITokenService _tokenService;
+    private readonly ILogger<AuthService> _logger;
 
     public AuthService(
         ApplicationDbContext context,
         IPasswordService passwordService,
-        ITokenService tokenService)
+        ITokenService tokenService,
+        ILogger<AuthService> logger)
     {
         _context = context;
         _passwordService = passwordService;
         _tokenService = tokenService;
+        _logger = logger;
     }
 
     public async Task<int> RegisterAsync(
@@ -30,10 +35,12 @@ public class AuthService : IAuthService
         name = name.Trim();
         email = email.Trim().ToLowerInvariant();
 
-        // Check both tables for duplicate email.
         if (await _context.Users.AnyAsync(u => u.Email == email) ||
             await _context.Customers.AnyAsync(c => c.Email == email))
         {
+            _logger.LogWarning(
+                "Registration rejected because the email is already registered.");
+
             throw new InvalidOperationException(
                 "An account with this email already exists.");
         }
@@ -77,8 +84,13 @@ public class AuthService : IAuthService
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
 
+        _logger.LogInformation(
+            "Customer account registered successfully. UserId: {UserId}",
+            user.UserId);
+
         return user.UserId;
     }
+
     public async Task<AuthResponse> LoginAsync(LoginRequest request)
     {
         var email = request.Email.Trim().ToLowerInvariant();
@@ -92,11 +104,19 @@ public class AuthService : IAuthService
                 user.PasswordHash,
                 request.Password))
         {
+            _logger.LogWarning(
+                "Login attempt failed due to invalid credentials or inactive account.");
+
             throw new UnauthorizedAccessException(
                 "Invalid email or password.");
         }
 
         var (token, expiresAt) = _tokenService.GenerateToken(user);
+
+        _logger.LogInformation(
+            "User logged in successfully. UserId: {UserId}, Role: {Role}",
+            user.UserId,
+            user.Role);
 
         return new AuthResponse
         {

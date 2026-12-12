@@ -1,4 +1,4 @@
-
+using Microsoft.Extensions.Logging.Abstractions;
 using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Repositories.Interface;
 using ECommerceManagementSystem.API.Services;
@@ -15,7 +15,9 @@ public class OrderServiceTests
 
     public OrderServiceTests()
     {
-        _service = new OrderService(_repositoryMock.Object);
+        _service = new OrderService(
+            _repositoryMock.Object,
+            NullLogger<OrderService>.Instance);
 
         _repositoryMock
             .Setup(r => r.BeginTransactionAsync())

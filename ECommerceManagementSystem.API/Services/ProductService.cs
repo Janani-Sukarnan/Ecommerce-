@@ -3,19 +3,24 @@ using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Repositories.Interface;
 using ECommerceManagementSystem.API.Services.Interface;
 using ECommerceManagementSystem.API.DTOs.Product;
+using Microsoft.Extensions.Logging;
+
 namespace ECommerceManagementSystem.API.Services;
 
 public class ProductService : IProductService
 {
     private readonly IProductRepository _productRepository;
     private readonly ICategoryRepository _categoryRepository;
+    private readonly ILogger<ProductService> _logger;
 
     public ProductService(
         IProductRepository productRepository,
-        ICategoryRepository categoryRepository)
+        ICategoryRepository categoryRepository,
+        ILogger<ProductService> logger)
     {
         _productRepository = productRepository;
         _categoryRepository = categoryRepository;
+        _logger = logger;
     }
 
     public Task<IEnumerable<Product>> GetAllProductsAsync()
@@ -38,9 +43,21 @@ public class ProductService : IProductService
             throw new ArgumentException("The specified category does not exist.");
 
         if (await _productRepository.SkuExistsAsync(product.SKU))
-            throw new InvalidOperationException("A product with this SKU already exists.");
+        {
+            _logger.LogWarning(
+                "Product creation rejected because the SKU already exists.");
+
+            throw new InvalidOperationException(
+                "A product with this SKU already exists.");
+        }
 
         await _productRepository.AddAsync(product);
+
+        _logger.LogInformation(
+            "Product created successfully. ProductId: {ProductId}, CategoryId: {CategoryId}",
+            product.ProductId,
+            product.CategoryId);
+
         return product;
     }
 
@@ -51,7 +68,13 @@ public class ProductService : IProductService
         var existingProduct = await _productRepository.GetByIdAsync(id);
 
         if (existingProduct is null)
+        {
+            _logger.LogWarning(
+                "Product update failed because product {ProductId} was not found.",
+                id);
+
             return null;
+        }
 
         var category = await _categoryRepository.GetByIdAsync(product.CategoryId);
 
@@ -59,7 +82,14 @@ public class ProductService : IProductService
             throw new ArgumentException("The specified category does not exist.");
 
         if (await _productRepository.SkuExistsAsync(product.SKU, id))
-            throw new InvalidOperationException("A product with this SKU already exists.");
+        {
+            _logger.LogWarning(
+                "Product update rejected because the SKU already exists. ProductId: {ProductId}",
+                id);
+
+            throw new InvalidOperationException(
+                "A product with this SKU already exists.");
+        }
 
         existingProduct.CategoryId = product.CategoryId;
         existingProduct.ProductName = product.ProductName;
@@ -70,6 +100,11 @@ public class ProductService : IProductService
         existingProduct.IsActive = product.IsActive;
 
         await _productRepository.UpdateAsync(existingProduct);
+
+        _logger.LogInformation(
+            "Product updated successfully. ProductId: {ProductId}",
+            id);
+
         return existingProduct;
     }
 
@@ -78,9 +113,20 @@ public class ProductService : IProductService
         var product = await _productRepository.GetByIdAsync(id);
 
         if (product is null)
+        {
+            _logger.LogWarning(
+                "Product deletion failed because product {ProductId} was not found.",
+                id);
+
             return false;
+        }
 
         await _productRepository.DeleteAsync(product);
+
+        _logger.LogInformation(
+            "Product deleted successfully. ProductId: {ProductId}",
+            id);
+
         return true;
     }
 
@@ -98,8 +144,9 @@ public class ProductService : IProductService
         if (product.StockQuantity < 0)
             throw new ArgumentException("Stock quantity cannot be negative.");
     }
+
     public async Task<(IReadOnlyList<Product> Products, int TotalCount)>
-    SearchProductsAsync(ProductSearchRequest request)
+        SearchProductsAsync(ProductSearchRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
 

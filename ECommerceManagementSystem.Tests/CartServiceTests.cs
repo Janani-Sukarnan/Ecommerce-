@@ -3,7 +3,7 @@ using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Repositories.Interface;
 using ECommerceManagementSystem.API.Services;
 using Moq;
-
+using Microsoft.Extensions.Logging.Abstractions;
 namespace ECommerceManagementSystem.Tests;
 
 public class CartServiceTests
@@ -13,9 +13,10 @@ public class CartServiceTests
 
     public CartServiceTests()
     {
-        _cartService = new CartService(_repositoryMock.Object);
+        _cartService = new CartService(
+            _repositoryMock.Object,
+            NullLogger<CartService>.Instance);
     }
-
     private static Product CreateProduct(int id = 1, int stock = 10)
     {
         return new Product

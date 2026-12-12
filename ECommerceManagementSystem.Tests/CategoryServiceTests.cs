@@ -1,4 +1,4 @@
-
+using Microsoft.Extensions.Logging.Abstractions;
 using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Repositories.Interface;
 using ECommerceManagementSystem.API.Services;
@@ -15,7 +15,10 @@ public class CategoryServiceTests
     public CategoryServiceTests()
     {
         _repositoryMock = new Mock<ICategoryRepository>();
-        _categoryService = new CategoryService(_repositoryMock.Object);
+
+        _categoryService = new CategoryService(
+            _repositoryMock.Object,
+            NullLogger<CategoryService>.Instance);
     }
 
     [Fact]

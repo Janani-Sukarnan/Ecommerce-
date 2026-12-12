@@ -3,16 +3,21 @@ using ECommerceManagementSystem.API.DTOs.Order;
 using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Repositories.Interface;
 using ECommerceManagementSystem.API.Services.Interface;
+using Microsoft.Extensions.Logging;
 
 namespace ECommerceManagementSystem.API.Services;
 
 public class OrderService : IOrderService
 {
     private readonly IOrderRepository _orderRepository;
+    private readonly ILogger<OrderService> _logger;
 
-    public OrderService(IOrderRepository orderRepository)
+    public OrderService(
+        IOrderRepository orderRepository,
+        ILogger<OrderService> logger)
     {
         _orderRepository = orderRepository;
+        _logger = logger;
     }
 
     public async Task<CheckoutResponse> CheckoutAsync(
@@ -22,6 +27,10 @@ public class OrderService : IOrderService
     {
         if (userId <= 0 || string.IsNullOrWhiteSpace(email))
         {
+            _logger.LogWarning(
+                "Checkout rejected because authenticated user details are invalid. UserId: {UserId}",
+                userId);
+
             throw new InvalidOperationException(
                 "Invalid authenticated user.");
         }
@@ -42,6 +51,10 @@ public class OrderService : IOrderService
 
         if (cart == null || !cart.CartItems.Any())
         {
+            _logger.LogWarning(
+                "Checkout rejected because the cart is empty. UserId: {UserId}",
+                userId);
+
             throw new InvalidOperationException(
                 "Your cart is empty.");
         }
@@ -182,6 +195,12 @@ public class OrderService : IOrderService
         await _orderRepository.SaveChangesAsync();
 
         await transaction.CommitAsync();
+
+        _logger.LogInformation(
+            "Order checkout completed. OrderId: {OrderId}, UserId: {UserId}, TotalAmount: {TotalAmount}",
+            order.OrderId,
+            userId,
+            totalAmount);
 
         return new CheckoutResponse
         {
@@ -356,6 +375,11 @@ public class OrderService : IOrderService
         await _orderRepository.SaveChangesAsync();
 
         await transaction.CommitAsync();
+
+        _logger.LogInformation(
+            "Order cancelled and inventory restored. OrderId: {OrderId}, UserId: {UserId}",
+            orderId,
+            userId);
     }
 
     public async Task UpdateOrderStatusAsync(
@@ -414,5 +438,11 @@ public class OrderService : IOrderService
         await _orderRepository.SaveChangesAsync();
 
         await transaction.CommitAsync();
+
+        _logger.LogInformation(
+            "Order status updated. OrderId: {OrderId}, PreviousStatus: {PreviousStatus}, NewStatus: {NewStatus}",
+            orderId,
+            previousStatus,
+            newStatus);
     }
 }

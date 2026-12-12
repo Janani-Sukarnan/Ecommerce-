@@ -1,9 +1,11 @@
+
 using ECommerceManagementSystem.API.Data;
 using ECommerceManagementSystem.API.DTOs.Auth;
 using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Services.Implementations;
 using ECommerceManagementSystem.API.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
 
@@ -52,7 +54,10 @@ public class AuthLoginTests
             .Returns(("test-jwt-token", expiresAt));
 
         var authService = new AuthService(
-            context, passwordService.Object, tokenService.Object);
+            context,
+            passwordService.Object,
+            tokenService.Object,
+            NullLogger<AuthService>.Instance);
 
         var response = await authService.LoginAsync(new LoginRequest
         {
@@ -86,7 +91,10 @@ public class AuthLoginTests
         var tokenService = new Mock<ITokenService>();
 
         var authService = new AuthService(
-            context, passwordService.Object, tokenService.Object);
+            context,
+            passwordService.Object,
+            tokenService.Object,
+            NullLogger<AuthService>.Instance);
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             authService.LoginAsync(new LoginRequest
@@ -110,7 +118,10 @@ public class AuthLoginTests
         var tokenService = new Mock<ITokenService>();
 
         var authService = new AuthService(
-            context, passwordService.Object, tokenService.Object);
+            context,
+            passwordService.Object,
+            tokenService.Object,
+            NullLogger<AuthService>.Instance);
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             authService.LoginAsync(new LoginRequest

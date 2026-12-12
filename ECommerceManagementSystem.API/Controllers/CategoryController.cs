@@ -1,4 +1,5 @@
 
+using Microsoft.AspNetCore.Authorization;
 using ECommerceManagementSystem.API.DTOs.Category;
 using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Services.Interface;
@@ -57,6 +58,7 @@ public class CategoryController : ControllerBase
     }
 
     // POST: api/category
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<ActionResult<CategoryResponse>> CreateCategory(
         CreateCategoryRequest request)
@@ -93,6 +95,7 @@ public class CategoryController : ControllerBase
     }
 
     // PUT: api/category/{id}
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<CategoryResponse>> UpdateCategory(
         int id, UpdateCategoryRequest request)
@@ -123,6 +126,7 @@ public class CategoryController : ControllerBase
     }
 
     // DELETE: api/category/{id}
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteCategory(int id)
     {

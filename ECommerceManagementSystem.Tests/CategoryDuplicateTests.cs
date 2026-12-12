@@ -1,4 +1,4 @@
-
+using Microsoft.Extensions.Logging.Abstractions;
 using ECommerceManagementSystem.API.Entities;
 using ECommerceManagementSystem.API.Repositories.Interface;
 using ECommerceManagementSystem.API.Services;
@@ -24,7 +24,9 @@ public class CategoryDuplicateTests
                 }
             });
 
-        var service = new CategoryService(repository.Object);
+        var service = new CategoryService(
+    repository.Object,
+    NullLogger<CategoryService>.Instance);
 
         var duplicate = new Category
         {
