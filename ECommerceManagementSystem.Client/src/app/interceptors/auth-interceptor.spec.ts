@@ -12,11 +12,15 @@ import { authInterceptor } from './auth-interceptor';
 import { TokenService } from '../services/token';
 
 describe('authInterceptor', () => {
-  let tokenService: { getToken: ReturnType<typeof vi.fn> };
+  let tokenService: {
+    getToken: ReturnType<typeof vi.fn>;
+    isLoggedIn: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(() => {
     tokenService = {
-      getToken: vi.fn().mockReturnValue(null)
+      getToken: vi.fn().mockReturnValue(null),
+      isLoggedIn: vi.fn().mockReturnValue(false)
     };
 
     TestBed.configureTestingModule({
@@ -26,7 +30,8 @@ describe('authInterceptor', () => {
     });
   });
 
-  it('should attach the Bearer token when a token exists', () => {
+  it('should attach the Bearer token when the user is logged in', () => {
+    tokenService.isLoggedIn.mockReturnValue(true);
     tokenService.getToken.mockReturnValue('test-jwt-token');
 
     const request = new HttpRequest('GET', '/api/products');
@@ -41,13 +46,14 @@ describe('authInterceptor', () => {
       authInterceptor(request, next).subscribe();
     });
 
+    expect(tokenService.isLoggedIn).toHaveBeenCalled();
     expect(tokenService.getToken).toHaveBeenCalled();
     expect(capturedRequest?.headers.get('Authorization'))
       .toBe('Bearer test-jwt-token');
     expect(next).toHaveBeenCalledOnce();
   });
 
-  it('should not attach an Authorization header when no token exists', () => {
+  it('should not attach an Authorization header when the user is not logged in', () => {
     const request = new HttpRequest('GET', '/api/products');
     let capturedRequest: HttpRequest<unknown> | undefined;
 
@@ -60,6 +66,8 @@ describe('authInterceptor', () => {
       authInterceptor(request, next).subscribe();
     });
 
+    expect(tokenService.isLoggedIn).toHaveBeenCalled();
+    expect(tokenService.getToken).not.toHaveBeenCalled();
     expect(capturedRequest?.headers.has('Authorization')).toBe(false);
     expect(next).toHaveBeenCalledOnce();
   });

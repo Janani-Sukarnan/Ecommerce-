@@ -4,17 +4,20 @@ import { TokenService } from '../services/token';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const tokenService = inject(TokenService);
-  const token = tokenService.getToken();
 
-  if (token) {
-    const authReq = req.clone({
-      setHeaders: {
-        Authorization: `Bearer ${token}`
-      }
-    });
-
-    return next(authReq);
+  if (!tokenService.isLoggedIn()) {
+    return next(req);
   }
 
-  return next(req);
+  const token = tokenService.getToken();
+
+  if (!token) {
+    return next(req);
+  }
+
+  return next(req.clone({
+    setHeaders: {
+      Authorization: `Bearer ${token}`
+    }
+  }));
 };

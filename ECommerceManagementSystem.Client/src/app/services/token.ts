@@ -12,6 +12,7 @@ export class TokenService {
     localStorage.setItem('userId', response.userId.toString());
     localStorage.setItem('name', response.name);
     localStorage.setItem('email', response.email);
+    localStorage.setItem('expiresAt', response.expiresAt);
   }
 
   getToken(): string | null {
@@ -23,7 +24,19 @@ export class TokenService {
   }
 
   isLoggedIn(): boolean {
-    return this.getToken() !== null;
+    const token = this.getToken();
+    const expiresAt = localStorage.getItem('expiresAt');
+
+    if (!token || !expiresAt) {
+      return false;
+    }
+
+    if (new Date(expiresAt).getTime() <= Date.now()) {
+      this.clearToken();
+      return false;
+    }
+
+    return true;
   }
 
   clearToken(): void {
@@ -32,5 +45,6 @@ export class TokenService {
     localStorage.removeItem('userId');
     localStorage.removeItem('name');
     localStorage.removeItem('email');
+    localStorage.removeItem('expiresAt');
   }
 }

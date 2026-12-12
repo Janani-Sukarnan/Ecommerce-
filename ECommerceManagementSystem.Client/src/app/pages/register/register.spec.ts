@@ -1,8 +1,7 @@
 
 import { TestBed } from '@angular/core/testing';
-import { ReactiveFormsModule } from '@angular/forms';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { of } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { Register } from './register';
 import { AuthService } from '../../services/auth';
@@ -57,6 +56,16 @@ describe('Register Component', () => {
     expect(component.registerForm.get('password')?.invalid).toBe(true);
   });
 
+  it('should reject a name longer than 100 characters', () => {
+    component.registerForm.setValue({
+      name: 'A'.repeat(101),
+      email: 'janani@example.com',
+      password: 'Password123'
+    });
+
+    expect(component.registerForm.get('name')?.hasError('maxlength')).toBe(true);
+  });
+
   it('should call AuthService when the form is valid', () => {
     component.registerForm.setValue({
       name: 'Janani',
@@ -64,16 +73,80 @@ describe('Register Component', () => {
       password: 'Password123'
     });
 
-    vi.spyOn(window, 'alert').mockImplementation(() => {});
-
     component.onSubmit();
 
     expect(authService.register).toHaveBeenCalledOnce();
+    expect(component.successMessage).toBe('Registration successful');
+    expect(component.isSubmitting).toBe(false);
+    expect(component.registerForm.get('name')?.value).toBeNull();
   });
 
   it('should not call AuthService when the form is invalid', () => {
     component.onSubmit();
 
     expect(authService.register).not.toHaveBeenCalled();
+    expect(component.registerForm.touched).toBe(true);
+  });
+
+  it('should display an error when registration fails', () => {
+    const error = { error: { message: 'Email already exists' } };
+    authService.register.mockReturnValue(throwError(() => error));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    component.registerForm.setValue({
+      name: 'Janani',
+      email: 'janani@example.com',
+      password: 'Password123'
+    });
+
+    component.onSubmit();
+
+    expect(component.errorMessage).toBe('Email already exists');
+    expect(component.isSubmitting).toBe(false);
+  });
+
+  it('should show a loading state while registration is pending', () => {
+    const responseSubject = new Subject<{ message: string; userId: number }>();
+    authService.register.mockReturnValue(responseSubject.asObservable());
+
+    component.registerForm.setValue({
+      name: 'Janani',
+      email: 'janani@example.com',
+      password: 'Password123'
+    });
+
+    component.onSubmit();
+
+    expect(component.isSubmitting).toBe(true);
+
+    responseSubject.next({
+      message: 'Registration successful',
+      userId: 1
+    });
+    responseSubject.complete();
+
+    expect(component.isSubmitting).toBe(false);
+  });
+
+  it('should prevent duplicate registration submissions', () => {
+    const responseSubject = new Subject<{ message: string; userId: number }>();
+    authService.register.mockReturnValue(responseSubject.asObservable());
+
+    component.registerForm.setValue({
+      name: 'Janani',
+      email: 'janani@example.com',
+      password: 'Password123'
+    });
+
+    component.onSubmit();
+    component.onSubmit();
+
+    expect(authService.register).toHaveBeenCalledOnce();
+
+    responseSubject.next({
+      message: 'Registration successful',
+      userId: 1
+    });
+    responseSubject.complete();
   });
 });

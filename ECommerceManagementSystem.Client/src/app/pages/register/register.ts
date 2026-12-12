@@ -1,3 +1,4 @@
+
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -7,6 +8,7 @@ import {
   ReactiveFormsModule
 } from '@angular/forms';
 import { AuthService } from '../../services/auth';
+
 @Component({
   selector: 'app-register',
   standalone: true,
@@ -16,8 +18,14 @@ import { AuthService } from '../../services/auth';
 })
 export class Register {
   registerForm: FormGroup;
+  isSubmitting = false;
+  errorMessage = '';
+  successMessage = '';
 
-  constructor(private fb: FormBuilder, private authService: AuthService) {
+  constructor(
+    private fb: FormBuilder,
+    private authService: AuthService
+  ) {
     this.registerForm = this.fb.group({
       name: ['', [Validators.required, Validators.maxLength(100)]],
       email: ['', [Validators.required, Validators.email]],
@@ -26,20 +34,34 @@ export class Register {
   }
 
   onSubmit(): void {
-  if (this.registerForm.invalid) {
-    this.registerForm.markAllAsTouched();
-    return;
-  }
+    this.errorMessage = '';
+    this.successMessage = '';
 
-  this.authService.register(this.registerForm.value).subscribe({
-    next: (response) => {
-      alert(response.message);
-      this.registerForm.reset();
-    },
-    error: (error) => {
-      alert(error.error?.message || 'Registration failed. Please try again.');
-      console.error(error);
+    if (this.registerForm.invalid) {
+      this.registerForm.markAllAsTouched();
+      return;
     }
-  });
-}
+
+    if (this.isSubmitting) {
+      return;
+    }
+
+    this.isSubmitting = true;
+
+    this.authService.register(this.registerForm.value).subscribe({
+      next: (response) => {
+        this.isSubmitting = false;
+        this.successMessage =
+          response.message || 'Registration successful!';
+        this.registerForm.reset();
+      },
+      error: (error) => {
+        this.isSubmitting = false;
+        this.errorMessage =
+          error.error?.message ||
+          'Registration failed. Please try again.';
+        console.error('Registration failed:', error);
+      }
+    });
+  }
 }

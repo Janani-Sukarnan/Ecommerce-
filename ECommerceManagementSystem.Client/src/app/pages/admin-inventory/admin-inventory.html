@@ -11,12 +11,16 @@
   </header>
 
   @if (successMessage) {
-    <p class="success-message">{{ successMessage }}</p>
-  }
+  <p class="success-message" role="status" aria-live="polite">
+    {{ successMessage }}
+  </p>
+}
 
-  @if (errorMessage) {
-    <p class="error-message">{{ errorMessage }}</p>
-  }
+@if (errorMessage) {
+  <p class="error-message" role="alert">
+    {{ errorMessage }}
+  </p>
+}
 
   <section class="adjustment-section">
     <h2>Adjust Stock</h2>
@@ -86,7 +90,9 @@
     </div>
 
     @if (loading) {
-      <p class="status-message">Loading inventory...</p>
+      <p class="status-message" role="status" aria-live="polite">
+  Loading inventory...
+</p>
     } @else if (!errorMessage || inventory.length > 0) {
       @if (filteredInventory.length > 0) {
         <div class="table-wrapper">
@@ -123,9 +129,11 @@
             </tbody>
           </table>
         </div>
-      } @else {
-        <p>No inventory items match this filter.</p>
-      }
+      } @else if (inventory.length === 0) {
+  <p class="empty-message">No inventory items are available yet.</p>
+} @else {
+  <p class="empty-message">No inventory items match this filter.</p>
+}
     }
   </section>
 </section>

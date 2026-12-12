@@ -13,7 +13,7 @@ describe('TokenService', () => {
     email: 'customer@example.com',
     role: 'Customer',
     token: 'test-jwt-token',
-    expiresAt: '2026-12-10T10:00:00'
+    expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString()
   };
 
   beforeEach(() => {

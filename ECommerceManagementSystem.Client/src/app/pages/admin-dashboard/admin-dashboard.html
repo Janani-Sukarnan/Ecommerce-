@@ -11,9 +11,13 @@
   </header>
 
   @if (loading) {
-    <p class="status-message">Loading dashboard...</p>
+    <p class="status-message" role="status" aria-live="polite">
+  Loading dashboard...
+</p>
   } @else if (errorMessage) {
-    <p class="error-message">{{ errorMessage }}</p>
+    <p class="error-message" role="alert">
+  {{ errorMessage }}
+</p>
   } @else if (summary) {
     <section class="summary-grid">
       <article class="summary-card">

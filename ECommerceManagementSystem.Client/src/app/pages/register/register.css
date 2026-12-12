@@ -75,3 +75,32 @@ button {
 button:hover {
   background: #1d4ed8;
 }
+
+.error-message {
+  color: #b42318;
+  background-color: #fef3f2;
+  border: 1px solid #fecdca;
+  padding: 12px;
+  border-radius: 6px;
+  margin-bottom: 16px;
+}
+
+.success-message {
+  color: #027a48;
+  background-color: #ecfdf3;
+  border: 1px solid #abefc6;
+  padding: 12px;
+  border-radius: 6px;
+  margin-bottom: 16px;
+}
+
+.field-error {
+  color: #b42318;
+  display: block;
+  margin-top: 5px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
