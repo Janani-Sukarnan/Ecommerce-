@@ -357,22 +357,46 @@ public class ProductServiceTests
     }
 
     [Fact]
-    public async Task DeleteProductAsync_ExistingProduct_DeletesProduct()
+    public async Task DeleteProductAsync_ExistingProduct_DeactivatesProduct()
     {
-        var product = CreateValidProduct();
-        product.ProductId = 1;
+        // Arrange
+        var product = new Product
+        {
+            ProductId = 1,
+            ProductName = "Test Product",
+            SKU = "TEST-001",
+            Price = 100m,
+            StockQuantity = 10,
+            IsActive = true
+        };
 
         _productRepository
             .Setup(r => r.GetByIdAsync(1))
             .ReturnsAsync(product);
 
+        _productRepository
+            .Setup(r => r.UpdateAsync(It.IsAny<Product>()))
+            .Returns(Task.CompletedTask);
+
+        // Act
         var result = await _service.DeleteProductAsync(1);
 
+        // Assert
         Assert.True(result);
+        Assert.False(product.IsActive);
 
         _productRepository.Verify(
-            r => r.DeleteAsync(product),
+            r => r.GetByIdAsync(1),
             Times.Once);
+
+        _productRepository.Verify(
+            r => r.UpdateAsync(
+                It.Is<Product>(p => p.ProductId == 1 && !p.IsActive)),
+            Times.Once);
+
+        _productRepository.Verify(
+            r => r.DeleteAsync(It.IsAny<Product>()),
+            Times.Never);
     }
 
     [Fact]
@@ -388,6 +412,10 @@ public class ProductServiceTests
 
         _productRepository.Verify(
             r => r.DeleteAsync(It.IsAny<Product>()),
+            Times.Never);
+
+        _productRepository.Verify(
+            r => r.UpdateAsync(It.IsAny<Product>()),
             Times.Never);
     }
 }

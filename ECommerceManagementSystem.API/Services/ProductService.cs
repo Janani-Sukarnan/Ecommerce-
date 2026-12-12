@@ -108,6 +108,7 @@ public class ProductService : IProductService
         return existingProduct;
     }
 
+
     public async Task<bool> DeleteProductAsync(int id)
     {
         var product = await _productRepository.GetByIdAsync(id);
@@ -115,20 +116,33 @@ public class ProductService : IProductService
         if (product is null)
         {
             _logger.LogWarning(
-                "Product deletion failed because product {ProductId} was not found.",
+                "Product deactivation failed because product {ProductId} was not found.",
                 id);
 
             return false;
         }
 
-        await _productRepository.DeleteAsync(product);
+        if (!product.IsActive)
+        {
+            _logger.LogWarning(
+                "Product {ProductId} is already inactive.",
+                id);
+
+            return true;
+        }
+
+        // Soft delete: preserve inventory and order history.
+        product.IsActive = false;
+
+        await _productRepository.UpdateAsync(product);
 
         _logger.LogInformation(
-            "Product deleted successfully. ProductId: {ProductId}",
+            "Product deactivated successfully. ProductId: {ProductId}",
             id);
 
         return true;
     }
+
 
     private static void ValidateProduct(Product product)
     {
