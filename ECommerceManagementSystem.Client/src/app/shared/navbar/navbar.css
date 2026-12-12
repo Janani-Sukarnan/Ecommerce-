@@ -1,7 +1,8 @@
-
 .navbar {
   display: flex;
-  gap: 35px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 28px;
   padding: 16px 40px;
   background: #334155;
 }
@@ -10,8 +11,34 @@
   color: white;
   text-decoration: none;
   font-weight: 500;
+  padding: 6px 0;
 }
 
-.navbar a:hover {
+.navbar a:hover,
+.navbar a:focus-visible {
   color: #fbbf24;
+}
+
+.navbar a:focus-visible,
+.navbar button:focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: 4px;
+}
+
+.navbar button {
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    gap: 12px 20px;
+    padding: 14px 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .navbar {
+    gap: 10px 16px;
+    padding: 12px 14px;
+  }
 }
