@@ -1,6 +1,6 @@
 
-
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace ECommerceManagementSystem.API.DTOs.Product;
 
@@ -20,6 +20,7 @@ public class CreateProductRequest
     [Range(typeof(decimal), "0.01", "9999999999999999")]
     public decimal Price { get; set; }
 
+    [JsonRequired]
     [Range(0, int.MaxValue)]
     public int StockQuantity { get; set; }
 

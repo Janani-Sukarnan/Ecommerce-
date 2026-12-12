@@ -1,5 +1,5 @@
-
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace ECommerceManagementSystem.API.DTOs.Category;
 
@@ -12,5 +12,6 @@ public class UpdateCategoryRequest
     [StringLength(500)]
     public string? Description { get; set; }
 
+    [JsonRequired]
     public bool IsActive { get; set; }
 }
