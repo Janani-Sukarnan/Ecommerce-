@@ -1,6 +1,5 @@
 
 <nav class="navbar">
-
   @if (!isLoggedIn) {
     <a routerLink="/login">Login</a>
     <a routerLink="/register">Register</a>
@@ -10,15 +9,16 @@
     <a routerLink="/">Home</a>
     <a routerLink="/products">Products</a>
     <a routerLink="/categories">Categories</a>
+    <a routerLink="/admin/dashboard">Dashboard</a>
+    <a routerLink="/admin/inventory">Inventory</a>
     <button type="button" (click)="logout()">Logout</button>
   }
 
   @if (isLoggedIn && userRole === 'Customer') {
-  <a routerLink="/">Home</a>
-  <a routerLink="/products">Products</a>
-  <a routerLink="/orders">My Orders</a>
-  <a routerLink="/cart">Cart 🛒</a>
-  <button type="button" (click)="logout()">Logout</button>
-}
-
+    <a routerLink="/">Home</a>
+    <a routerLink="/products">Products</a>
+    <a routerLink="/orders">My Orders</a>
+    <a routerLink="/cart">Cart 🛒</a>
+    <button type="button" (click)="logout()">Logout</button>
+  }
 </nav>
