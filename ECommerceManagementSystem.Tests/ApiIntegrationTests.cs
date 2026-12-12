@@ -549,6 +549,82 @@ public class ApiIntegrationTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     // --------------------------------------------------
+    // Task 11 - Negative API integration tests
+    // --------------------------------------------------
+
+    [Fact]
+    public async Task AdminInventory_WithoutToken_ReturnsUnauthorized()
+    {
+        using var response = await _client.GetAsync(
+            "/api/admin/inventory");
+
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_WithInvalidCredentials_ReturnsUnauthorized()
+    {
+        using var response = await _client.PostAsJsonAsync(
+            "/api/auth/login",
+            new
+            {
+                email = "unknown_user@test.local",
+                password = "WrongPassword@123"
+            });
+
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Register_WithInvalidEmail_ReturnsBadRequest()
+    {
+        using var response = await _client.PostAsJsonAsync(
+            "/api/auth/register",
+            new
+            {
+                name = "Invalid Email Customer",
+                email = "not-an-email",
+                password = "Customer@Test123"
+            });
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetProduct_WithNonExistingId_ReturnsNotFound()
+    {
+        using var response = await _client.GetAsync(
+            "/api/product/2147483647");
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Customer_CannotGetNonExistingOrder_ReturnsNotFound()
+    {
+        var customerToken =
+            await RegisterCustomerAndGetTokenAsync();
+
+        using var response = await SendAuthorizedAsync(
+            HttpMethod.Get,
+            "/api/orders/2147483647",
+            customerToken);
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            response.StatusCode);
+    }
+
+
+    // --------------------------------------------------
     // Shared test helpers
     // --------------------------------------------------
 
