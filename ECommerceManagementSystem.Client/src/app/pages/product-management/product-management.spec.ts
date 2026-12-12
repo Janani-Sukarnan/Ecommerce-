@@ -469,4 +469,58 @@ describe('ProductManagement', () => {
 
     expect(component.errorMessage).toBe('Insufficient stock.');
   });
+  it('should display an error when updating a product fails', () => {
+  productService.updateProduct.mockReturnValue(
+    throwError(() => ({ error: { message: 'Update failed' } }))
+  );
+
+  component.editProduct(mockProducts[0]);
+  component.productName = 'Updated Mouse';
+  component.saveProduct();
+
+  expect(component.errorMessage).toBe('Update failed');
+});
+
+it('should display an error when deleting a product fails', () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  productService.deleteProduct.mockReturnValue(
+    throwError(() => ({ error: { message: 'Delete failed' } }))
+  );
+
+  component.deleteProduct(1);
+
+  expect(component.errorMessage).toBe('Delete failed');
+});
+
+it('should display an error when loading categories fails', () => {
+  categoryService.getCategories.mockReturnValue(
+    throwError(() => ({ error: { message: 'Categories unavailable' } }))
+  );
+
+  component.loadCategories();
+
+  expect(component.errorMessage).toBe('Categories unavailable');
+});
+
+it('should not add a product to cart for an admin', () => {
+  component.isAdmin = true;
+
+  component.addToCart(mockProducts[0]);
+
+  expect(cartService.addItem).not.toHaveBeenCalled();
+});
+
+it('should reject a product with zero stock', () => {
+  component.isAdmin = false;
+
+  component.addToCart({
+    ...mockProducts[0],
+    stockQuantity: 0
+  });
+
+  expect(cartService.addItem).not.toHaveBeenCalled();
+  expect(component.errorMessage).toBe(
+    'This product is currently unavailable.'
+  );
+});
 });

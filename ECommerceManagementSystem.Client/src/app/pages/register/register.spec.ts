@@ -149,4 +149,54 @@ describe('Register Component', () => {
     });
     responseSubject.complete();
   });
+  it('should use the default success message when API message is missing', () => {
+  authService.register.mockReturnValue(of({ userId: 1 }));
+
+  component.registerForm.setValue({
+    name: 'Janani',
+    email: 'janani@example.com',
+    password: 'Password123'
+  });
+
+  component.onSubmit();
+
+  expect(component.successMessage).toBe('Registration successful!');
+});
+
+it('should use the default error message when API error message is missing', () => {
+  authService.register.mockReturnValue(
+    throwError(() => ({ error: {} }))
+  );
+
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  component.registerForm.setValue({
+    name: 'Janani',
+    email: 'janani@example.com',
+    password: 'Password123'
+  });
+
+  component.onSubmit();
+
+  expect(component.errorMessage).toBe(
+    'Registration failed. Please try again.'
+  );
+  expect(component.isSubmitting).toBe(false);
+});
+
+it('should clear previous messages when submitting again', () => {
+  component.errorMessage = 'Previous error';
+  component.successMessage = 'Previous success';
+
+  component.registerForm.setValue({
+    name: 'Janani',
+    email: 'janani@example.com',
+    password: 'Password123'
+  });
+
+  component.onSubmit();
+
+  expect(component.errorMessage).toBe('');
+  expect(component.successMessage).toBe('Registration successful');
+});
 });

@@ -165,4 +165,44 @@ describe('Login Component', () => {
     responseSubject.next(loginResponse);
     responseSubject.complete();
   });
+  it('should show the default error message when the API error has no message', () => {
+  authService.login.mockReturnValue(
+    throwError(() => ({ error: {} }))
+  );
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  component.loginForm.setValue({
+    email: 'janani@example.com',
+    password: 'WrongPassword'
+  });
+
+  component.onSubmit();
+
+  expect(component.errorMessage).toBe(
+    'Login failed. Please check your credentials.'
+  );
+  expect(component.isSubmitting).toBe(false);
+});
+
+it('should clear previous messages when a new login is submitted', () => {
+  const responseSubject = new Subject<typeof loginResponse>();
+  authService.login.mockReturnValue(responseSubject.asObservable());
+
+  component.errorMessage = 'Previous error';
+  component.successMessage = 'Previous success';
+
+  component.loginForm.setValue({
+    email: 'janani@example.com',
+    password: 'Password123'
+  });
+
+  component.onSubmit();
+
+  expect(component.errorMessage).toBe('');
+  expect(component.successMessage).toBe('');
+  expect(component.isSubmitting).toBe(true);
+
+  responseSubject.next(loginResponse);
+  responseSubject.complete();
+});
 });
