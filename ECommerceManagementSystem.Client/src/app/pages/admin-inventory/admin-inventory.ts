@@ -1,8 +1,8 @@
+
 import { Component, OnInit, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { InventoryService } from '../../services/inventory';
-
 import {
   InventoryItem,
   StockAdjustmentRequest
@@ -47,29 +47,37 @@ export class AdminInventory implements OnInit {
   }
 
   loadInventory(): void {
-    this.loading = true;
-    this.errorMessage = '';
+  this.loading = true;
+  this.errorMessage = '';
+  this.successMessage = '';
 
-    this.inventoryService.getInventory().subscribe({
-      next: items => {
-        this.inventory = items;
-        this.loading = false;
-      },
-      error: error => {
-        console.error('Inventory loading failed:', error);
-        this.errorMessage = 'Unable to load inventory. Please try again.';
-        this.loading = false;
-      }
-    });
-  }
-
+  this.inventoryService.getInventory().subscribe({
+    next: items => {
+      this.inventory = items;
+      this.loading = false;
+    },
+    error: () => {
+      this.errorMessage = 'Unable to load inventory. Please try again.';
+      this.loading = false;
+    }
+  });
+}
   adjustStock(): void {
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    if (this.adjusting) {
+      return;
+    }
+
     if (
       this.selectedProductId === null ||
       this.quantityChange === 0 ||
+      !Number.isFinite(this.quantityChange) ||
       !this.reason.trim()
     ) {
-      this.errorMessage = 'Select a product, enter a non-zero quantity change and provide a reason.';
+      this.errorMessage =
+        'Select a product, enter a non-zero quantity change and provide a reason.';
       return;
     }
 
@@ -79,8 +87,6 @@ export class AdminInventory implements OnInit {
     };
 
     this.adjusting = true;
-    this.errorMessage = '';
-    this.successMessage = '';
 
     this.inventoryService.adjustStock(
       this.selectedProductId,
@@ -97,9 +103,9 @@ export class AdminInventory implements OnInit {
         this.selectedProductId = null;
         this.adjusting = false;
       },
-      error: error => {
-        console.error('Stock adjustment failed:', error);
-        this.errorMessage = 'Unable to adjust stock. Please check the quantity and try again.';
+      error: () => {
+        this.errorMessage =
+          'Unable to adjust stock. Please check the quantity and try again.';
         this.adjusting = false;
       }
     });

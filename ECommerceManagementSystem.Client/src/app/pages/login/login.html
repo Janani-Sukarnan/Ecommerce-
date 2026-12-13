@@ -1,38 +1,47 @@
 
 <div class="auth-container">
-  <div class="auth-card">
-    <h2>Welcome Back</h2>
-    <p class="subtitle">Sign in to your E-Commerce account</p>
+  <section class="auth-card" aria-labelledby="login-title">
+    <div class="auth-heading">
+      <span class="auth-eyebrow">WELCOME BACK</span>
+      <h2 id="login-title">Sign in to your account</h2>
+      <p class="subtitle">Access your E-Commerce account and continue shopping.</p>
+    </div>
 
     @if (errorMessage) {
-      <div class="error-message" role="alert">
-        {{ errorMessage }}
+      <div class="feedback-message error-message" role="alert">
+        <strong>Login unsuccessful</strong>
+        <p>{{ errorMessage }}</p>
       </div>
     }
 
     @if (successMessage) {
-      <div class="success-message" role="status">
+      <div class="feedback-message success-message" role="status" aria-live="polite">
         {{ successMessage }}
       </div>
     }
 
-    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+    <form
+      [formGroup]="loginForm"
+      (ngSubmit)="onSubmit()"
+      [attr.aria-busy]="isSubmitting">
+
       <div class="form-group">
-        <label for="email">Email Address</label>
+        <label for="email">Email address</label>
         <input
           id="email"
           type="email"
           formControlName="email"
           placeholder="Enter your email"
+          autocomplete="email"
+          required
           [attr.aria-invalid]="loginForm.get('email')?.invalid && loginForm.get('email')?.touched"
+          [attr.aria-describedby]="loginForm.get('email')?.touched ? 'email-error' : null"
         />
 
         @if (loginForm.get('email')?.touched && loginForm.get('email')?.hasError('required')) {
-          <small class="field-error">Email is required.</small>
-        }
-
-        @if (loginForm.get('email')?.touched && loginForm.get('email')?.hasError('email')) {
-          <small class="field-error">Enter a valid email address.</small>
+          <small class="field-error" id="email-error">Email is required.</small>
+        } @else if (loginForm.get('email')?.touched && loginForm.get('email')?.hasError('email')) {
+          <small class="field-error" id="email-error">Enter a valid email address.</small>
         }
       </div>
 
@@ -43,21 +52,32 @@
           type="password"
           formControlName="password"
           placeholder="Enter your password"
+          autocomplete="current-password"
+          required
           [attr.aria-invalid]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched"
+          [attr.aria-describedby]="loginForm.get('password')?.touched && loginForm.get('password')?.invalid ? 'password-error' : null"
         />
 
         @if (loginForm.get('password')?.touched && loginForm.get('password')?.hasError('required')) {
-          <small class="field-error">Password is required.</small>
+          <small class="field-error" id="password-error">Password is required.</small>
         }
       </div>
 
-      <button type="submit" [disabled]="isSubmitting">
+      <button type="submit" class="auth-button" [disabled]="isSubmitting">
         @if (isSubmitting) {
-          Logging in...
+          <span class="button-spinner" aria-hidden="true"></span>
+          <span>Signing in...</span>
         } @else {
-          Login
+          <span>Sign in</span>
+          <span aria-hidden="true">→</span>
         }
       </button>
+
+      @if (isSubmitting) {
+        <p class="loading-message" role="status" aria-live="polite">
+          Please wait while we sign you in.
+        </p>
+      }
     </form>
-  </div>
+  </section>
 </div>
