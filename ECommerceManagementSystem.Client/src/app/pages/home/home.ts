@@ -1,5 +1,5 @@
 
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CategoryService } from '../../services/category';
 import { Category } from '../../models/category';
@@ -13,6 +13,7 @@ import { Category } from '../../models/category';
 })
 export class Home implements OnInit {
   private categoryService = inject(CategoryService);
+  private cdr = inject(ChangeDetectorRef);
 
   storeName = 'E-Commerce Store';
   productCount = 25;
@@ -36,11 +37,13 @@ export class Home implements OnInit {
       next: (data) => {
         this.categories = data;
         this.categoriesLoading = false;
+        this.cdr.markForCheck();
       },
       error: () => {
         this.categoryError =
           'Unable to load categories. Please try again later.';
         this.categoriesLoading = false;
+        this.cdr.markForCheck();
       },
     });
   }
