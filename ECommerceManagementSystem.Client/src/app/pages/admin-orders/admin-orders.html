@@ -1,59 +1,130 @@
+
 <section class="admin-orders">
-  <h2>Manage Orders</h2>
+  <div class="page-heading">
+    <div>
+      <h2>Manage orders</h2>
+      <p>Review customer orders and update their fulfilment status.</p>
+    </div>
+
+    <button
+      type="button"
+      class="button-secondary"
+      (click)="loadOrders()"
+      [disabled]="loading || updatingOrderId !== null">
+      Refresh orders
+    </button>
+  </div>
 
   @if (successMessage) {
-    <p class="success">{{ successMessage }}</p>
+    <div class="alert success" role="status" aria-live="polite">
+      {{ successMessage }}
+    </div>
   }
 
   @if (errorMessage) {
-    <p class="error">{{ errorMessage }}</p>
+    <div class="alert error" role="alert">
+      {{ errorMessage }}
+      @if (!loading) {
+        <button
+          type="button"
+          class="retry-button"
+          (click)="loadOrders()">
+          Try again
+        </button>
+      }
+    </div>
   }
 
   @if (loading) {
-    <p>Loading orders...</p>
+    <div class="loading-state" role="status" aria-live="polite">
+      <span class="loading-spinner" aria-hidden="true"></span>
+      <p>Loading orders...</p>
+    </div>
   } @else if (orders.length === 0) {
-    <p>No orders found.</p>
+    <div class="empty-state">
+      <h3>No orders found</h3>
+      <p>Customer orders will appear here when they are placed.</p>
+    </div>
   } @else {
+    <div class="orders-summary">
+      <span>{{ orders.length }} order(s) displayed</span>
+    </div>
+
     <div class="table-container">
       <table>
         <thead>
           <tr>
-            <th>Order Number</th>
-            <th>Date</th>
-            <th>Customer</th>
-            <th>Total</th>
-            <th>Status</th>
-            <th>Update Status</th>
+            <th scope="col">Order number</th>
+            <th scope="col">Date</th>
+            <th scope="col">Customer</th>
+            <th scope="col">Total</th>
+            <th scope="col">Current status</th>
+            <th scope="col">Update status</th>
           </tr>
         </thead>
 
         <tbody>
           @for (order of orders; track order.orderId) {
             <tr>
-              <td>{{ order.orderNumber }}</td>
+              <td class="order-number">{{ order.orderNumber }}</td>
+
               <td>{{ order.orderDate | date:'mediumDate' }}</td>
-              <td>
-                {{ order.customerName }}<br>
+
+              <td class="customer-cell">
+                <strong>{{ order.customerName }}</strong>
                 <small>{{ order.customerEmail }}</small>
               </td>
-              <td>{{ order.totalAmount | currency:'INR' }}</td>
-              <td>{{ order.orderStatus }}</td>
-              <td>
-                @if (getNextStatus(order.orderStatus); as nextStatus) {
-                  <select
-                    [value]="selectedStatuses[order.orderId] || ''"
-                    (change)="selectedStatuses[order.orderId] = $any($event.target).value">
-                    <option value="">Select status</option>
-                    <option [value]="nextStatus">{{ nextStatus }}</option>
-                  </select>
 
-                  <button
-                    (click)="updateStatus(order)"
-                    [disabled]="!selectedStatuses[order.orderId]">
-                    Update
-                  </button>
+              <td class="amount-cell">
+                {{ order.totalAmount | currency:'INR':'symbol':'1.2-2' }}
+              </td>
+
+              <td>
+                <span
+                  class="status-pill"
+                  [class.status-confirmed]="order.orderStatus === 'Confirmed'"
+                  [class.status-processing]="order.orderStatus === 'Processing'"
+                  [class.status-shipped]="order.orderStatus === 'Shipped'"
+                  [class.status-delivered]="order.orderStatus === 'Delivered'"
+                  [class.status-other]="
+                    order.orderStatus !== 'Confirmed' &&
+                    order.orderStatus !== 'Processing' &&
+                    order.orderStatus !== 'Shipped' &&
+                    order.orderStatus !== 'Delivered'
+                  ">
+                  {{ order.orderStatus }}
+                </span>
+              </td>
+
+              <td class="update-cell">
+                @if (getNextStatus(order.orderStatus); as nextStatus) {
+                  <div class="status-actions">
+                    <select
+                      [attr.aria-label]="'Next status for order ' + order.orderNumber"
+                      [value]="selectedStatuses[order.orderId] || ''"
+                      (change)="selectedStatuses[order.orderId] = $any($event.target).value"
+                      [disabled]="updatingOrderId !== null">
+                      <option value="">Select status</option>
+                      <option [value]="nextStatus">{{ nextStatus }}</option>
+                    </select>
+
+                    <button
+                      type="button"
+                      class="button-small"
+                      (click)="updateStatus(order)"
+                      [disabled]="
+                        !selectedStatuses[order.orderId] ||
+                        updatingOrderId !== null
+                      ">
+                      @if (updatingOrderId === order.orderId) {
+                        Updating...
+                      } @else {
+                        Update
+                      }
+                    </button>
+                  </div>
                 } @else {
-                  <span>—</span>
+                  <span class="no-action">No further status change</span>
                 }
               </td>
             </tr>
