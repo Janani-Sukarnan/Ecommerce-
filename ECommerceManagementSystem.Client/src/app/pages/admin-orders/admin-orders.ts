@@ -1,5 +1,10 @@
 
-import { Component, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  inject
+} from '@angular/core';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { AdminOrder } from '../../models/order';
 import { OrderService } from '../../services/order';
@@ -13,6 +18,7 @@ import { OrderService } from '../../services/order';
 })
 export class AdminOrders implements OnInit {
   private orderService = inject(OrderService);
+  private cdr = inject(ChangeDetectorRef);
 
   orders: AdminOrder[] = [];
   selectedStatuses: Record<number, string> = {};
@@ -29,15 +35,18 @@ export class AdminOrders implements OnInit {
   loadOrders(): void {
     this.loading = true;
     this.errorMessage = '';
+    this.cdr.markForCheck();
 
     this.orderService.getAllOrders().subscribe({
       next: orders => {
         this.orders = orders;
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: () => {
         this.errorMessage = 'Unable to load orders. Please try again.';
         this.loading = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -62,6 +71,7 @@ export class AdminOrders implements OnInit {
     this.successMessage = '';
     this.errorMessage = '';
     this.updatingOrderId = order.orderId;
+    this.cdr.markForCheck();
 
     this.orderService.updateOrderStatus(order.orderId, nextStatus).subscribe({
       next: () => {
@@ -70,6 +80,8 @@ export class AdminOrders implements OnInit {
 
         delete this.selectedStatuses[order.orderId];
         this.updatingOrderId = null;
+        this.cdr.markForCheck();
+
         this.loadOrders();
       },
       error: error => {
@@ -79,6 +91,7 @@ export class AdminOrders implements OnInit {
           'Unable to update order status. Please try again.';
 
         this.updatingOrderId = null;
+        this.cdr.markForCheck();
       }
     });
   }

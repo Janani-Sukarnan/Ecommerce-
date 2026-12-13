@@ -1,5 +1,10 @@
 
-import { Component, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  inject
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { InventoryService } from '../../services/inventory';
@@ -17,6 +22,7 @@ import {
 })
 export class AdminInventory implements OnInit {
   private inventoryService = inject(InventoryService);
+  private cdr = inject(ChangeDetectorRef);
 
   inventory: InventoryItem[] = [];
   selectedFilter = 'all';
@@ -47,21 +53,26 @@ export class AdminInventory implements OnInit {
   }
 
   loadInventory(): void {
-  this.loading = true;
-  this.errorMessage = '';
-  this.successMessage = '';
+    this.loading = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.cdr.markForCheck();
 
-  this.inventoryService.getInventory().subscribe({
-    next: items => {
-      this.inventory = items;
-      this.loading = false;
-    },
-    error: () => {
-      this.errorMessage = 'Unable to load inventory. Please try again.';
-      this.loading = false;
-    }
-  });
-}
+    this.inventoryService.getInventory().subscribe({
+      next: items => {
+        this.inventory = items;
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.errorMessage =
+          'Unable to load inventory. Please try again.';
+        this.loading = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
   adjustStock(): void {
     this.errorMessage = '';
     this.successMessage = '';
@@ -78,6 +89,7 @@ export class AdminInventory implements OnInit {
     ) {
       this.errorMessage =
         'Select a product, enter a non-zero quantity change and provide a reason.';
+      this.cdr.markForCheck();
       return;
     }
 
@@ -87,6 +99,7 @@ export class AdminInventory implements OnInit {
     };
 
     this.adjusting = true;
+    this.cdr.markForCheck();
 
     this.inventoryService.adjustStock(
       this.selectedProductId,
@@ -94,7 +107,9 @@ export class AdminInventory implements OnInit {
     ).subscribe({
       next: updatedItem => {
         this.inventory = this.inventory.map(item =>
-          item.productId === updatedItem.productId ? updatedItem : item
+          item.productId === updatedItem.productId
+            ? updatedItem
+            : item
         );
 
         this.successMessage = 'Stock adjusted successfully.';
@@ -102,11 +117,15 @@ export class AdminInventory implements OnInit {
         this.reason = '';
         this.selectedProductId = null;
         this.adjusting = false;
+
+        this.cdr.markForCheck();
       },
       error: () => {
         this.errorMessage =
           'Unable to adjust stock. Please check the quantity and try again.';
         this.adjusting = false;
+
+        this.cdr.markForCheck();
       }
     });
   }
