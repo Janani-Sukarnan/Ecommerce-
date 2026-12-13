@@ -2,7 +2,7 @@
 <section class="admin-orders">
   <div class="page-heading">
     <div>
-      <h2>Manage orders</h2>
+      <h2>Manage Orders</h2>
       <p>Review customer orders and update their fulfilment status.</p>
     </div>
 
@@ -42,7 +42,7 @@
     </div>
   } @else if (orders.length === 0) {
     <div class="empty-state">
-      <h3>No orders found</h3>
+      <h3>No orders found.</h3>
       <p>Customer orders will appear here when they are placed.</p>
     </div>
   } @else {
@@ -67,7 +67,6 @@
           @for (order of orders; track order.orderId) {
             <tr>
               <td class="order-number">{{ order.orderNumber }}</td>
-
               <td>{{ order.orderDate | date:'mediumDate' }}</td>
 
               <td class="customer-cell">

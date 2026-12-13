@@ -59,13 +59,6 @@ export class AdminOrders implements OnInit {
       return;
     }
 
-    const expectedNextStatus = this.getNextStatus(order.orderStatus);
-
-    if (nextStatus !== expectedNextStatus) {
-      this.errorMessage = 'Please select the next valid order status.';
-      return;
-    }
-
     this.successMessage = '';
     this.errorMessage = '';
     this.updatingOrderId = order.orderId;
