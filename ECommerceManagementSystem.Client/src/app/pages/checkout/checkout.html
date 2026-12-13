@@ -1,25 +1,30 @@
 
-<div class="checkout-container">
-  <h2>Checkout</h2>
-  <p class="subtitle">Enter your delivery address.</p>
+<section class="checkout-container">
+  <header class="page-heading">
+    <span class="section-eyebrow">ALMOST THERE</span>
+    <h1>Checkout</h1>
+    <p class="subtitle">Enter your delivery details to complete your order.</p>
+  </header>
 
-  <section class="order-summary">
-    <h3>Order Summary</h3>
+  <section class="order-summary" aria-labelledby="summary-title">
+    <h2 id="summary-title">Order Summary</h2>
 
     @if (cartError) {
-      <p class="error">{{ cartError }}</p>
+      <div class="feedback error" role="alert">
+        {{ cartError }}
+      </div>
     } @else if (cart$ | async; as cart) {
       @if (cart.items.length > 0) {
         <div class="summary-items">
           @for (item of cart.items; track item.cartItemId) {
             <div class="summary-item">
-              <div>
+              <div class="item-details">
                 <strong>{{ item.productName }}</strong>
                 <p>Quantity: {{ item.quantity }}</p>
                 <p>Unit Price: ₹{{ item.unitPrice | number:'1.2-2' }}</p>
               </div>
 
-              <strong>
+              <strong class="item-subtotal">
                 ₹{{ item.subtotal | number:'1.2-2' }}
               </strong>
             </div>
@@ -31,167 +36,242 @@
           <strong>₹{{ cart.totalAmount | number:'1.2-2' }}</strong>
         </div>
       } @else {
-        <p>Your cart is empty.</p>
+        <div class="empty-summary">
+          <p>Your cart is empty. Add products before placing an order.</p>
+        </div>
       }
     } @else {
-      <p>Loading your cart...</p>
+      <p class="summary-loading" role="status">Loading your cart...</p>
     }
   </section>
 
-  <form [formGroup]="checkoutForm" (ngSubmit)="submitAddress()">
-
-    <div class="form-group">
-      <label>Full Name</label>
-
-      <input
-        type="text"
-        formControlName="fullName"
-        placeholder="Enter your full name">
-
-      @if (checkoutForm.controls.fullName.touched) {
-        @if (checkoutForm.controls.fullName.hasError('required')) {
-          <small class="error">Full name is required.</small>
-        } @else if (checkoutForm.controls.fullName.hasError('blankName')) {
-          <small class="error">Name cannot contain only spaces.</small>
-        } @else if (checkoutForm.controls.fullName.hasError('maxlength')) {
-          <small class="error">Name cannot exceed 100 characters.</small>
-        } @else if (checkoutForm.controls.fullName.hasError('invalidName')) {
-          <small class="error">
-            Name can contain only letters, spaces, hyphens and apostrophes.
-          </small>
-        }
-      }
+  <section class="delivery-section" aria-labelledby="delivery-title">
+    <div class="section-title">
+      <h2 id="delivery-title">Delivery Information</h2>
+      <p>Provide the address where you would like your order delivered.</p>
     </div>
 
-    <div class="form-group">
-      <label>Phone Number</label>
-
-      <input
-        type="tel"
-        formControlName="phoneNumber"
-        placeholder="10-digit mobile number">
-
-      @if (checkoutForm.controls.phoneNumber.touched) {
-        @if (checkoutForm.controls.phoneNumber.hasError('required')) {
-          <small class="error">Phone number is required.</small>
-        } @else if (checkoutForm.controls.phoneNumber.hasError('pattern')) {
-          <small class="error">Enter a valid 10-digit phone number.</small>
-        }
-      }
-    </div>
-
-    <div class="form-group">
-      <label>Address Line 1</label>
-
-      <input
-        type="text"
-        formControlName="addressLine1"
-        placeholder="House number, street name">
-
-      @if (checkoutForm.controls.addressLine1.touched &&
-           checkoutForm.controls.addressLine1.invalid) {
-        <small class="error">Address is required.</small>
-      }
-    </div>
-
-    <div class="form-group">
-      <label>Address Line 2 (Optional)</label>
-
-      <input
-        type="text"
-        formControlName="addressLine2"
-        placeholder="Apartment, landmark">
-    </div>
-
-    <!-- FormArray: Additional Address Details -->
-    <div class="form-group">
-      <label>Additional Address Details (Optional)</label>
-
-      <div formArrayName="additionalAddressLines">
-        @for (control of additionalAddressLines.controls; track $index; let i = $index) {
-          <div class="address-array-row">
-            <input
-              type="text"
-              [formControlName]="i"
-              placeholder="Floor, building, additional landmark">
-
-            <button
-              type="button"
-              (click)="removeAddressLine(i)">
-              Remove
-            </button>
-
-            @if (control.touched && control.hasError('maxlength')) {
-              <small class="error">
-                Each additional detail must not exceed 200 characters.
-              </small>
-            }
-          </div>
-        }
-      </div>
-
-      <button
-        type="button"
-        (click)="addAddressLine()">
-        + Add Address Detail
-      </button>
-    </div>
-
-    <div class="form-row">
-      <div class="form-group">
-        <label>City</label>
-
-        <input type="text" formControlName="city">
-
-        @if (checkoutForm.controls.city.touched &&
-             checkoutForm.controls.city.invalid) {
-          <small class="error">City is required.</small>
-        }
-      </div>
+    <form
+      [formGroup]="checkoutForm"
+      (ngSubmit)="submitAddress()"
+      [attr.aria-busy]="isSubmitting">
 
       <div class="form-group">
-        <label>State</label>
-
-        <input type="text" formControlName="state">
-
-        @if (checkoutForm.controls.state.touched &&
-             checkoutForm.controls.state.invalid) {
-          <small class="error">State is required.</small>
-        }
-      </div>
-    </div>
-
-    <div class="form-row">
-      <div class="form-group">
-        <label>Postal Code</label>
-
+        <label for="fullName">Full Name</label>
         <input
+          id="fullName"
           type="text"
-          formControlName="postalCode"
-          placeholder="6-digit PIN code">
+          formControlName="fullName"
+          placeholder="Enter your full name"
+          autocomplete="name"
+          required
+          [attr.aria-invalid]="checkoutForm.controls.fullName.invalid && checkoutForm.controls.fullName.touched"
+          aria-describedby="fullName-error">
 
-        @if (checkoutForm.controls.postalCode.touched) {
-          @if (checkoutForm.controls.postalCode.hasError('required')) {
-            <small class="error">Postal code is required.</small>
-          } @else if (checkoutForm.controls.postalCode.hasError('pattern')) {
-            <small class="error">Enter a valid 6-digit PIN code.</small>
+        @if (checkoutForm.controls.fullName.touched) {
+          @if (checkoutForm.controls.fullName.hasError('required')) {
+            <small class="field-error" id="fullName-error">Full name is required.</small>
+          } @else if (checkoutForm.controls.fullName.hasError('blankName')) {
+            <small class="field-error" id="fullName-error">Name cannot contain only spaces.</small>
+          } @else if (checkoutForm.controls.fullName.hasError('maxlength')) {
+            <small class="field-error" id="fullName-error">Name cannot exceed 100 characters.</small>
+          } @else if (checkoutForm.controls.fullName.hasError('invalidName')) {
+            <small class="field-error" id="fullName-error">
+              Name can contain only letters, spaces, hyphens and apostrophes.
+            </small>
           }
         }
       </div>
 
       <div class="form-group">
-        <label>Country</label>
+        <label for="phoneNumber">Phone Number</label>
+        <input
+          id="phoneNumber"
+          type="tel"
+          formControlName="phoneNumber"
+          placeholder="10-digit mobile number"
+          autocomplete="tel"
+          inputmode="numeric"
+          maxlength="10"
+          required
+          [attr.aria-invalid]="checkoutForm.controls.phoneNumber.invalid && checkoutForm.controls.phoneNumber.touched"
+          aria-describedby="phone-error">
 
-        <input type="text" formControlName="country">
+        @if (checkoutForm.controls.phoneNumber.touched) {
+          @if (checkoutForm.controls.phoneNumber.hasError('required')) {
+            <small class="field-error" id="phone-error">Phone number is required.</small>
+          } @else if (checkoutForm.controls.phoneNumber.hasError('pattern')) {
+            <small class="field-error" id="phone-error">Enter a valid 10-digit phone number.</small>
+          }
+        }
       </div>
-    </div>
 
-    @if (checkoutError) {
-      <p class="error">{{ checkoutError }}</p>
-    }
+      <div class="form-group">
+        <label for="addressLine1">Address Line 1</label>
+        <input
+          id="addressLine1"
+          type="text"
+          formControlName="addressLine1"
+          placeholder="House number, street name"
+          autocomplete="address-line1"
+          required
+          [attr.aria-invalid]="checkoutForm.controls.addressLine1.invalid && checkoutForm.controls.addressLine1.touched"
+          aria-describedby="address1-error">
 
-    <button type="submit" [disabled]="isSubmitting">
-      {{ isSubmitting ? 'Placing Order...' : 'Place Order' }}
-    </button>
-  </form>
-</div>
+        @if (checkoutForm.controls.addressLine1.touched &&
+             checkoutForm.controls.addressLine1.invalid) {
+          <small class="field-error" id="address1-error">Address is required and must not exceed 200 characters.</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="addressLine2">Address Line 2 <span>(Optional)</span></label>
+        <input
+          id="addressLine2"
+          type="text"
+          formControlName="addressLine2"
+          placeholder="Apartment, landmark"
+          autocomplete="address-line2">
+      </div>
+
+      <div class="form-group">
+        <label>Additional Address Details <span>(Optional)</span></label>
+
+        <div formArrayName="additionalAddressLines">
+          @for (control of additionalAddressLines.controls; track $index; let i = $index) {
+            <div class="address-array-row">
+              <div class="additional-address-input">
+                <label class="visually-hidden" [for]="'additionalAddress-' + i">
+                  Additional address detail {{ i + 1 }}
+                </label>
+                <input
+                  [id]="'additionalAddress-' + i"
+                  type="text"
+                  [formControlName]="i"
+                  placeholder="Floor, building, additional landmark">
+              </div>
+
+              <button
+                type="button"
+                class="remove-address-button"
+                (click)="removeAddressLine(i)">
+                Remove
+              </button>
+
+              @if (control.touched && control.hasError('maxlength')) {
+                <small class="field-error">
+                  Each additional detail must not exceed 200 characters.
+                </small>
+              }
+            </div>
+          }
+        </div>
+
+        <button
+          type="button"
+          class="add-address-button"
+          (click)="addAddressLine()">
+          + Add Address Detail
+        </button>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="city">City</label>
+          <input
+            id="city"
+            type="text"
+            formControlName="city"
+            autocomplete="address-level2"
+            required
+            [attr.aria-invalid]="checkoutForm.controls.city.invalid && checkoutForm.controls.city.touched">
+
+          @if (checkoutForm.controls.city.touched &&
+               checkoutForm.controls.city.invalid) {
+            <small class="field-error">City is required and must not exceed 100 characters.</small>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="state">State</label>
+          <input
+            id="state"
+            type="text"
+            formControlName="state"
+            autocomplete="address-level1"
+            required
+            [attr.aria-invalid]="checkoutForm.controls.state.invalid && checkoutForm.controls.state.touched">
+
+          @if (checkoutForm.controls.state.touched &&
+               checkoutForm.controls.state.invalid) {
+            <small class="field-error">State is required and must not exceed 100 characters.</small>
+          }
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="postalCode">Postal Code</label>
+          <input
+            id="postalCode"
+            type="text"
+            formControlName="postalCode"
+            placeholder="6-digit PIN code"
+            autocomplete="postal-code"
+            inputmode="numeric"
+            maxlength="6"
+            required
+            [attr.aria-invalid]="checkoutForm.controls.postalCode.invalid && checkoutForm.controls.postalCode.touched">
+
+          @if (checkoutForm.controls.postalCode.touched) {
+            @if (checkoutForm.controls.postalCode.hasError('required')) {
+              <small class="field-error">Postal code is required.</small>
+            } @else if (checkoutForm.controls.postalCode.hasError('pattern')) {
+              <small class="field-error">Enter a valid 6-digit PIN code.</small>
+            }
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="country">Country</label>
+          <input
+            id="country"
+            type="text"
+            formControlName="country"
+            autocomplete="country-name"
+            required
+            [attr.aria-invalid]="checkoutForm.controls.country.invalid && checkoutForm.controls.country.touched">
+
+          @if (checkoutForm.controls.country.touched &&
+               checkoutForm.controls.country.invalid) {
+            <small class="field-error">Country is required.</small>
+          }
+        </div>
+      </div>
+
+      @if (checkoutError) {
+        <div class="feedback error" role="alert">
+          {{ checkoutError }}
+        </div>
+      }
+
+      <div class="checkout-actions">
+        <button type="submit" class="place-order-button" [disabled]="isSubmitting">
+          @if (isSubmitting) {
+            <span class="button-spinner" aria-hidden="true"></span>
+            Placing Order...
+          } @else {
+            Place Order
+            <span aria-hidden="true">→</span>
+          }
+        </button>
+
+        @if (isSubmitting) {
+          <p class="submit-status" role="status" aria-live="polite">
+            Your order is being processed. Please wait.
+          </p>
+        }
+      </div>
+    </form>
+  </section>
+</section>
