@@ -840,7 +840,7 @@ public class OrderServiceTests
                 {
                     ProductId = 1,
                     Quantity = 1,
-                    Product = product
+                    Product = product!
                 }
             }
         };
