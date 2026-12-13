@@ -445,4 +445,20 @@ public class OrderService : IOrderService
             previousStatus,
             newStatus);
     }
+    public async Task<List<AdminOrderResponse>> GetAllOrdersAsync()
+    {
+        var orders = await _orderRepository.GetAllOrdersAsync();
+
+        return orders.Select(o => new AdminOrderResponse
+        {
+            OrderId = o.OrderId,
+            OrderNumber = o.OrderNumber,
+            OrderDate = o.OrderDate,
+            TotalAmount = o.TotalAmount,
+            OrderStatus = o.OrderStatus,
+            CustomerId = o.CustomerId,
+            CustomerName = $"{o.Customer.FirstName} {o.Customer.LastName}",
+            CustomerEmail = o.Customer.Email
+        }).ToList();
+    }
 }

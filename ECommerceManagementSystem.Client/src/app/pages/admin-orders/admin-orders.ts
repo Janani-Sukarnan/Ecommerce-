@@ -1,0 +1,72 @@
+import { Component, OnInit, inject } from '@angular/core';
+import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
+import { AdminOrder } from '../../models/order';
+import { OrderService } from '../../services/order';
+
+@Component({
+  selector: 'app-admin-orders',
+  standalone: true,
+  imports: [CommonModule, CurrencyPipe, DatePipe],
+  templateUrl: './admin-orders.html',
+  styleUrl: './admin-orders.css'
+})
+export class AdminOrders implements OnInit {
+  private orderService = inject(OrderService);
+
+  orders: AdminOrder[] = [];
+  selectedStatuses: Record<number, string> = {};
+  loading = true;
+  errorMessage = '';
+  successMessage = '';
+
+  ngOnInit(): void {
+    this.loadOrders();
+  }
+
+  loadOrders(): void {
+    this.loading = true;
+    this.errorMessage = '';
+
+    this.orderService.getAllOrders().subscribe({
+      next: orders => {
+        this.orders = orders;
+        this.loading = false;
+      },
+      error: () => {
+        this.errorMessage = 'Unable to load orders. Please try again.';
+        this.loading = false;
+      }
+    });
+  }
+
+  getNextStatus(status: string): string {
+    const transitions: Record<string, string> = {
+      Confirmed: 'Processing',
+      Processing: 'Shipped',
+      Shipped: 'Delivered'
+    };
+
+    return transitions[status] ?? '';
+  }
+
+  updateStatus(order: AdminOrder): void {
+    const nextStatus = this.selectedStatuses[order.orderId];
+
+    if (!nextStatus) return;
+
+    this.successMessage = '';
+    this.errorMessage = '';
+
+    this.orderService.updateOrderStatus(order.orderId, nextStatus).subscribe({
+      next: () => {
+        this.successMessage = `Order ${order.orderNumber} updated to ${nextStatus}.`;
+        delete this.selectedStatuses[order.orderId];
+        this.loadOrders();
+      },
+      error: error => {
+        this.errorMessage =
+          error.error?.message ?? 'Unable to update order status.';
+      }
+    });
+  }
+}

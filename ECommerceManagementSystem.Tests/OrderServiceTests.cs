@@ -797,4 +797,88 @@ public class OrderServiceTests
             r => r.GetOrderDetailsAsync(10, 1),
             Times.Once);
     }
+
+    [Theory]
+    [InlineData("missing-product", "Cart contains an unavailable product.")]
+    [InlineData("inactive-product", "Cart contains an unavailable product.")]
+    [InlineData("missing-inventory", "Inventory record is missing for Laptop.")]
+    [InlineData("negative-price", "Product has an invalid price.")]
+    public async Task CheckoutAsync_ShouldRejectUnavailableOrInvalidProducts(
+        string scenario,
+        string expectedMessage)
+    {
+        var customer = new Customer
+        {
+            CustomerId = 1,
+            Email = "customer@test.com"
+        };
+
+        Product? product = scenario == "missing-product"
+            ? null
+            : new Product
+            {
+                ProductId = 1,
+                ProductName = "Laptop",
+                Price = scenario == "negative-price" ? -100m : 1000m,
+                StockQuantity = 10,
+                IsActive = scenario != "inactive-product",
+                Inventory = scenario == "missing-inventory"
+                    ? null
+                    : new Inventory
+                    {
+                        ProductId = 1,
+                        AvailableStock = 10
+                    }
+            };
+
+        var cart = new Cart
+        {
+            UserId = 7,
+            CartItems = new List<CartItem>
+            {
+                new()
+                {
+                    ProductId = 1,
+                    Quantity = 1,
+                    Product = product
+                }
+            }
+        };
+
+        _repositoryMock
+            .Setup(r => r.GetCustomerByEmailAsync("customer@test.com"))
+            .ReturnsAsync(customer);
+
+        _repositoryMock
+            .Setup(r => r.GetCartByUserIdAsync(7))
+            .ReturnsAsync(cart);
+
+        var request = new ECommerceManagementSystem.API.DTOs.Order.CheckoutRequest
+        {
+            AddressLine1 = "123 Main Street",
+            City = "Chennai",
+            State = "Tamil Nadu",
+            PostalCode = "600001",
+            Country = "India",
+            PaymentMethod = "Card"
+        };
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _service.CheckoutAsync(7, "customer@test.com", request));
+
+        Assert.Equal(expectedMessage, exception.Message);
+
+        _repositoryMock.Verify(
+            r => r.AddAddressAsync(It.IsAny<Address>()), Times.Never);
+
+        _repositoryMock.Verify(
+            r => r.AddOrderAsync(It.IsAny<Order>()), Times.Never);
+
+        _repositoryMock.Verify(
+            r => r.SaveChangesAsync(), Times.Never);
+
+        _transactionMock.Verify(
+            t => t.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
 }

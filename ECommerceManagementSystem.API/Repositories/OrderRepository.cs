@@ -112,4 +112,12 @@ public class OrderRepository : IOrderRepository
             .Include(o => o.StatusHistory)
             .FirstOrDefaultAsync(o => o.OrderId == orderId);
     }
+    public async Task<List<Order>> GetAllOrdersAsync()
+    {
+        return await _context.Orders
+            .AsNoTracking()
+            .Include(o => o.Customer)
+            .OrderByDescending(o => o.OrderDate)
+            .ToListAsync();
+    }
 }

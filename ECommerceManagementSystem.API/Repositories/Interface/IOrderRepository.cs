@@ -12,7 +12,7 @@ public interface IOrderRepository
         int customerId);
     Task AddAddressAsync(Address address);
     Task<Cart?> GetCartByUserIdAsync(int userId);
-
+    Task<List<Order>> GetAllOrdersAsync();
     Task AddOrderAsync(Order order);
 
     Task RemoveCartItemsAsync(Cart cart);

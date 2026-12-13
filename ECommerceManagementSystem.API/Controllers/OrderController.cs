@@ -159,4 +159,11 @@ public class OrderController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+    [Authorize(Roles = "Admin")]
+    [HttpGet("admin")]
+    public async Task<IActionResult> GetAllOrders()
+    {
+        var orders = await _orderService.GetAllOrdersAsync();
+        return Ok(orders);
+    }
 }

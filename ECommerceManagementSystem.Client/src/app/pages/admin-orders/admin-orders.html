@@ -1,0 +1,65 @@
+<section class="admin-orders">
+  <h2>Manage Orders</h2>
+
+  @if (successMessage) {
+    <p class="success">{{ successMessage }}</p>
+  }
+
+  @if (errorMessage) {
+    <p class="error">{{ errorMessage }}</p>
+  }
+
+  @if (loading) {
+    <p>Loading orders...</p>
+  } @else if (orders.length === 0) {
+    <p>No orders found.</p>
+  } @else {
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Order Number</th>
+            <th>Date</th>
+            <th>Customer</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Update Status</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (order of orders; track order.orderId) {
+            <tr>
+              <td>{{ order.orderNumber }}</td>
+              <td>{{ order.orderDate | date:'mediumDate' }}</td>
+              <td>
+                {{ order.customerName }}<br>
+                <small>{{ order.customerEmail }}</small>
+              </td>
+              <td>{{ order.totalAmount | currency:'INR' }}</td>
+              <td>{{ order.orderStatus }}</td>
+              <td>
+                @if (getNextStatus(order.orderStatus); as nextStatus) {
+                  <select
+                    [value]="selectedStatuses[order.orderId] || ''"
+                    (change)="selectedStatuses[order.orderId] = $any($event.target).value">
+                    <option value="">Select status</option>
+                    <option [value]="nextStatus">{{ nextStatus }}</option>
+                  </select>
+
+                  <button
+                    (click)="updateStatus(order)"
+                    [disabled]="!selectedStatuses[order.orderId]">
+                    Update
+                  </button>
+                } @else {
+                  <span>—</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

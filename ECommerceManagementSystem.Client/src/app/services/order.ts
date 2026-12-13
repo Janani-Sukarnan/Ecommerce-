@@ -7,7 +7,8 @@ import {
   OrderHistory,
   OrderDetails,
   CheckoutRequest,
-  CheckoutResponse
+  CheckoutResponse,
+  AdminOrder
 } from '../models/order';
 
 @Injectable({
@@ -38,4 +39,17 @@ export class OrderService {
       {}
     );
   }
+  getAllOrders(): Observable<AdminOrder[]> {
+  return this.http.get<AdminOrder[]>(`${this.apiUrl}/admin`);
+}
+
+updateOrderStatus(
+  orderId: number,
+  orderStatus: string
+): Observable<{ message: string }> {
+  return this.http.put<{ message: string }>(
+    `${this.apiUrl}/${orderId}/status`,
+    { orderStatus }
+  );
+}
 }

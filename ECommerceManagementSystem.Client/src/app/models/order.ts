@@ -46,3 +46,13 @@ export interface CheckoutResponse {
   paymentStatus: string;
   items: OrderItem[];
 }
+export interface AdminOrder {
+  orderId: number;
+  orderNumber: string;
+  orderDate: string;
+  totalAmount: number;
+  orderStatus: string;
+  customerId: number;
+  customerName: string;
+  customerEmail: string;
+}
