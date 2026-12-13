@@ -1,74 +1,136 @@
 
-<section class="hero">
-  <!-- Interpolation -->
-  <h1>Welcome to {{ storeName }}</h1>
+<section class="home-page">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-content">
+      <span class="hero-eyebrow">YOUR SHOPPING JOURNEY STARTS HERE</span>
 
-  <p>Discover quality products at great prices.</p>
+      <h1 id="hero-title">
+        Welcome to <span>{{ storeName }}</span>
+      </h1>
 
-  <!-- Property binding and event binding -->
-  <button
-    [disabled]="!hasProducts"
-    (click)="exploreProducts()">
-    Explore Products
-  </button>
+      <p class="hero-description">
+        Discover quality products, explore your favourite categories,
+        and enjoy a simple shopping experience.
+      </p>
 
-  <!-- Interpolation -->
-  <p>{{ message }}</p>
-  <p>Available products: {{ productCount }}</p>
-</section>
-<section class="customer-greeting">
-  <h2>Personalize Your Shopping Experience</h2>
+      <button
+        type="button"
+        class="primary-button"
+        [disabled]="!hasProducts"
+        (click)="exploreProducts()">
+        Explore Products
+        <span aria-hidden="true">→</span>
+      </button>
 
-  <label for="customerName">Enter your name:</label>
+      <p class="hero-message" aria-live="polite">{{ message }}</p>
 
-  <input
-    id="customerName"
-    type="text"
-    [(ngModel)]="customerName"
-    placeholder="Enter your name"
-  />
-
-  <p>Welcome, {{ customerName || 'Customer' }}!</p>
-</section>
-<section class="features">
-  <h2>Why Shop With Us?</h2>
-
-  <div class="feature-list">
-    <article>
-      <h3>Quality Products</h3>
-      <p>Explore products across different categories.</p>
-    </article>
-
-    <article>
-      <h3>Easy Shopping</h3>
-      <p>Enjoy a simple and convenient shopping experience.</p>
-    </article>
-
-    <article>
-      <h3>Order Tracking</h3>
-      <p>Keep track of your purchases in one place.</p>
-    </article>
-  </div>
-</section>
-
-<section class="categories">
-  <h2>Shop by Category</h2>
-
-  @if (categoriesLoading) {
-    <p>Loading categories...</p>
-  } @else if (categoryError) {
-    <p>{{ categoryError }}</p>
-  } @else if (categories.length > 0) {
-    <div class="category-list">
-      @for (category of categories; track category.categoryId) {
-        <article class="category-card">
-          <h3>{{ category.categoryName }}</h3>
-          <p>{{ category.description || 'Explore this category.' }}</p>
-        </article>
-      }
+      <div class="product-stat">
+        <strong>{{ productCount }}</strong>
+        <span>Products available</span>
+      </div>
     </div>
-  } @else {
-    <p>No categories available right now.</p>
-  }
-</section>
 
+    <div class="hero-decoration" aria-hidden="true">
+      <div class="decoration-card decoration-card-main">
+        <span class="decoration-icon">E</span>
+        <span class="decoration-title">Everything you need</span>
+        <span class="decoration-caption">In one place</span>
+      </div>
+      <div class="decoration-card decoration-card-small">
+        <span class="decoration-check">✓</span>
+        <span>Easy shopping</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="customer-greeting" aria-labelledby="greeting-title">
+    <div class="greeting-copy">
+      <span class="section-eyebrow">A PERSONAL TOUCH</span>
+      <h2 id="greeting-title">Make yourself at home</h2>
+      <p>Enter your name to personalise your shopping welcome.</p>
+    </div>
+
+    <div class="greeting-form">
+      <label for="customerName">Your name</label>
+      <input
+        id="customerName"
+        type="text"
+        [(ngModel)]="customerName"
+        placeholder="Enter your name"
+        autocomplete="given-name"
+      />
+      <p class="personalized-welcome" aria-live="polite">
+        Welcome, <strong>{{ customerName.trim() || 'Customer' }}!</strong>
+      </p>
+    </div>
+  </section>
+
+  <section class="features" aria-labelledby="features-title">
+    <div class="section-heading">
+      <span class="section-eyebrow">SHOP WITH CONFIDENCE</span>
+      <h2 id="features-title">Why shop with us?</h2>
+      <p>We make every step of your shopping experience simple.</p>
+    </div>
+
+    <div class="feature-list">
+      <article class="feature-card">
+        <div class="feature-icon quality-icon" aria-hidden="true">★</div>
+        <h3>Quality Products</h3>
+        <p>Explore a variety of products across different categories.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon shopping-icon" aria-hidden="true">✓</div>
+        <h3>Easy Shopping</h3>
+        <p>Enjoy a straightforward and convenient shopping experience.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon tracking-icon" aria-hidden="true">↗</div>
+        <h3>Order Tracking</h3>
+        <p>Keep track of your purchases and stay informed about your orders.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="categories" aria-labelledby="categories-title">
+    <div class="section-heading">
+      <span class="section-eyebrow">FIND YOUR FAVOURITES</span>
+      <h2 id="categories-title">Shop by category</h2>
+      <p>Explore the categories available in our store.</p>
+    </div>
+
+    @if (categoriesLoading) {
+      <div class="category-state" role="status">
+        <span class="loading-indicator" aria-hidden="true"></span>
+        <p>Loading categories...</p>
+      </div>
+    } @else if (categoryError) {
+      <div class="category-state error-state" role="alert">
+        <h3>Categories couldn't be loaded</h3>
+        <p>{{ categoryError }}</p>
+      </div>
+    } @else if (categories.length > 0) {
+      <div class="category-list">
+        @for (category of categories; track category.categoryId) {
+          <article class="category-card">
+            <div class="category-card-top">
+              <span class="category-symbol" aria-hidden="true">E</span>
+              <span class="category-number">
+                {{ category.categoryId.toString().padStart(2, '0') }}
+              </span>
+            </div>
+
+            <h3>{{ category.categoryName }}</h3>
+            <p>{{ category.description || 'Explore products in this category.' }}</p>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="category-state">
+        <h3>No categories available yet</h3>
+        <p>Please check back later for new categories.</p>
+      </div>
+    }
+  </section>
+</section>

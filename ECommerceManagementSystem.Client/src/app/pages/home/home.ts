@@ -1,17 +1,17 @@
 
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CategoryService } from '../../services/category';
 import { Category } from '../../models/category';
 
 @Component({
   selector: 'app-home',
+  standalone: true,
   imports: [FormsModule],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
-export class Home implements OnInit, OnDestroy {
-
+export class Home implements OnInit {
   private categoryService = inject(CategoryService);
 
   storeName = 'E-Commerce Store';
@@ -25,23 +25,24 @@ export class Home implements OnInit, OnDestroy {
   categoryError = '';
 
   ngOnInit(): void {
-    console.log('Home component initialized');
+    this.loadCategories();
+  }
+
+  private loadCategories(): void {
+    this.categoriesLoading = true;
+    this.categoryError = '';
 
     this.categoryService.getCategories().subscribe({
       next: (data) => {
         this.categories = data;
         this.categoriesLoading = false;
       },
-      error: (error) => {
-        console.error('Error loading categories:', error);
-        this.categoryError = 'Unable to load categories. Please try again later.';
+      error: () => {
+        this.categoryError =
+          'Unable to load categories. Please try again later.';
         this.categoriesLoading = false;
-      }
+      },
     });
-  }
-
-  ngOnDestroy(): void {
-    console.log('Home component destroyed');
   }
 
   exploreProducts(): void {
