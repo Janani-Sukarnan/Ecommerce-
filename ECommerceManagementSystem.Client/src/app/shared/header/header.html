@@ -1,14 +1,24 @@
 
 <header class="header">
   <div class="brand">
-    <span class="logo">E</span>
-    <h2>E-Commerce Store</h2>
+    <span class="logo" aria-hidden="true">E</span>
+
+    <div class="brand-text">
+      <h1>E-Commerce Store</h1>
+      <span class="brand-subtitle">Your everyday shopping destination</span>
+    </div>
   </div>
 
   <div class="header-actions">
-    <span>Welcome, {{ customerName }}!</span>
+    <div class="welcome-message">
+      <span class="welcome-label">Welcome back,</span>
+      <strong>{{ customerName }}!</strong>
+    </div>
 
-    <button (click)="switchToGuest()">
+    <button
+      type="button"
+      class="guest-button"
+      (click)="switchToGuest()">
       Switch to Guest
     </button>
   </div>
